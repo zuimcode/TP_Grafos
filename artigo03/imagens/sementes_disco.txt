@@ -1,0 +1,5 @@
+# Sementes para imagens/disco_isoluminante.png (200x150)
+# rótulo 1 = disco vermelho, 2 = fundo verde
+
+85 75 115 75 1       # traço no centro do disco
+5 5 195 5 2          # traço no topo (fundo)

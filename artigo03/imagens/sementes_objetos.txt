@@ -1,0 +1,8 @@
+# Sementes para imagens/objetos_cinza.png (240x160)
+# formato: x y rotulo   ou   x1 y1 x2 y2 rotulo (traço)
+# rótulo 1 = objeto escuro (círculo), 2 = objeto claro (retângulo), 3 = fundo
+
+50 80 80 80 1        # traço dentro do círculo
+160 80 180 80 2      # traço dentro do retângulo
+5 5 235 5 3          # traço no topo da imagem (fundo)
+5 155 235 155 3      # traço na base da imagem (fundo)

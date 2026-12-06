@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IFT interativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: precise, calm, explains while it works
+   IDEA a precision instrument: the image under a lens, readouts and dials beside it
+   PICTURE the photo itself, live: seeds painted on it, graph weights, flooding, costs, forest and borders drawn over it
+   COLOUR aluminium ground, black ink, orange #ff4f00 for the object label and actions, blue for background
+   TYPE Geist 600 + Geist
+   LAYOUT laptop: image stage left (wide) with view tabs, instrument panel right; phone: title, image, controls, explanations */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#e9eaec);--soft:light-dark(#545860,#a3a7ad);--card:light-dark(#ffffff,#1d1f22);--line:light-dark(#cdd0d5,#30333a);--acc:#ff4f00;--accInk:light-dark(#c43a00,#ff7a3d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,36px) max(4vw,16px)}
+.top{padding-bottom:0;display:flex;flex-wrap:wrap;gap:8px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600;text-wrap:balance}
+.lede{max-width:64ch;color:var(--soft);margin:8px 0 0}
+.work{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:start;max-width:1400px}
+@media(max-width:920px){.work{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button,select,input,label.file{font:inherit;font-size:15px;color:var(--ink)}
+.tabs button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{position:relative;display:flex;justify-content:center;align-items:center;background:#0c0d0f;border-radius:12px;min-height:260px;padding:10px;touch-action:none}
+.pic{position:relative;line-height:0;cursor:crosshair}
+#cv{display:block;image-rendering:pixelated;border-radius:4px}
+#ov{position:absolute;inset:0;pointer-events:none}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:rgba(255,79,0,.18);border:2px dashed var(--acc);border-radius:12px;color:#fff;font-weight:600}
+.stage.over .drop{display:grid}
+.cap{margin:10px 2px 0;color:var(--soft);font-size:15px;min-height:3em}
+.anim{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.meter{flex:1 1 200px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--acc)}
+.anim span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:20px}
+.grp h2{font-size:16px;font-weight:600;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn:focus-visible,.tabs button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:9px;background:var(--ink);color:var(--bg);cursor:pointer;font-weight:600}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.labs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.labs button{min-height:44px;border-radius:9px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px;line-height:1.15;padding:4px}
+.labs button i{display:block;width:16px;height:16px;border-radius:50%;margin:0 auto 3px;border:1px solid rgba(0,0,0,.25)}
+.labs button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;align-items:center;font-size:15px}
+.f select{font-size:16px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 8px}
+.f input[type=range]{width:100%;accent-color:var(--acc)}
+.f output{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--soft)}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.ok{color:#15803d;font-weight:600}
+.bad{color:#dc2626;font-weight:600}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.msf{font-size:14px;color:var(--soft);margin:8px 0 0}
+.how{max-width:1400px}
+.how h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+.how>p{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;margin:0;padding:0;list-style:none}
+.steps li{border-top:2px solid var(--ink);padding-top:10px}
+.steps h3{font-size:17px;margin:0 0 4px;font-weight:600}
+.steps p{margin:0 0 8px;font-size:15px}
+.steps button{background:none;border:0;padding:0;color:var(--accInk);font-weight:600;cursor:pointer;min-height:32px}
+.note{font-size:13px;color:var(--soft);margin-top:22px}
+kbd{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+@media(prefers-reduced-motion:reduce){.meter b{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>IFT: segmentação por sementes</h1>
+    <p class="lede">Envie uma foto, pinte sementes de objeto e de fundo, e veja a Image Foresting Transform (Falcão, Stolfi e Lotufo, 2004) dividir a imagem: um Dijkstra que parte de todas as sementes ao mesmo tempo.</p>
+  </div>
+</header>
+
+<main class="band work">
+  <section>
+    <div class="tabs" id="tabs" role="toolbar" aria-label="Visão">
+      <button data-v="orig">Sementes</button>
+      <button data-v="pesos">Grafo (pesos)</button>
+      <button data-v="rot">Rótulos L(t)</button>
+      <button data-v="custo">Custo C(t)</button>
+      <button data-v="floresta">Floresta P(t)</button>
+      <button data-v="contorno">Contorno</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="pic" id="pic"><canvas id="cv" width="10" height="10"></canvas><canvas id="ov"></canvas></div>
+      <div class="drop">Solte a foto aqui</div>
+    </div>
+    <p class="cap" id="cap"></p>
+    <div class="anim">
+      <button class="btn go" id="play">Ver propagação</button>
+      <div class="meter" aria-hidden="true"><b id="meterb"></b></div>
+      <span id="animtxt">Assista à ordem em que o Dijkstra conquista os pixels.</span>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="grp">
+      <h2>1. Imagem</h2>
+      <div class="row">
+        <label class="file">Abrir foto<input type="file" id="file" accept="image/*"></label>
+        <button class="btn" id="ex1">Exemplo: objetos</button>
+        <button class="btn" id="ex2">Exemplo: cor × cinza</button>
+      </div>
+      <p class="msf">Ou arraste uma imagem para cima da área escura. Fotos grandes são reduzidas para até 420 px.</p>
+    </div>
+
+    <div class="grp">
+      <h2>2. Sementes</h2>
+      <div class="labs" id="labs"></div>
+      <div class="f" style="margin-top:10px">
+        <label for="brush">Pincel</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="range" id="brush" min="1" max="10" value="3"><output id="brusho">3 px</output></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="undo">Desfazer <kbd>Ctrl+Z</kbd></button>
+        <button class="btn" id="clear">Limpar sementes</button>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h2>3. Parâmetros</h2>
+      <div class="f">
+        <label for="custo">Custo do caminho</label>
+        <select id="custo"><option value="max">f_max (maior degrau)</option><option value="soma">f_soma (Dijkstra clássico)</option></select>
+        <label for="modo">Pixels</label>
+        <select id="modo"><option value="cor">Cor (R, G, B)</option><option value="cinza">Tons de cinza</option></select>
+        <label for="adj">Vizinhança</label>
+        <select id="adj"><option value="8">8 vizinhos</option><option value="4">4 vizinhos</option></select>
+        <label for="sigma">Suavização σ</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="range" id="sigma" min="0" max="3" step="0.1" value="0.8"><output id="sigmao">0.8</output></div>
+        <label for="beta">Direcionado β</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="range" id="beta" min="-0.9" max="0.9" step="0.1" value="0"><output id="betao">0</output></div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h2>Resultado</h2>
+      <dl id="stats"></dl>
+      <div class="bars" id="bars"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="kruskal">Comparar com Kruskal (MST)</button></div>
+      <p class="msf" id="msf">Confere se o custo de cada pixel é igual ao maior peso no caminho da floresta geradora mínima até a semente.</p>
+    </div>
+  </aside>
+</main>
+
+<section class="band how">
+  <h2>Como a IFT chegou nesse resultado</h2>
+  <p>Cada etapa abaixo corresponde a uma visão da imagem. Clique em "Ver" para mostrá-la.</p>
+  <ul class="steps">
+    <li><h3>A imagem vira um grafo</h3><p>Cada pixel é um vértice, ligado aos 4 ou 8 vizinhos. O peso do arco é a diferença de cor entre os dois pixels. Onde a visão fica clara, os pixels são muito diferentes: é um "muro", uma provável borda.</p><button data-v="pesos">Ver o grafo</button></li>
+    <li><h3>Você escolhe as sementes</h3><p>Cada traço pintado marca pixels com um rótulo (objeto, fundo...). Eles começam com custo 0; todos os outros pixels começam com custo infinito.</p><button data-v="orig">Ver as sementes</button></li>
+    <li><h3>Dijkstra a partir de todas as sementes</h3><p>A fila de prioridade sempre libera o pixel de menor custo, que passa o seu rótulo para os vizinhos quando oferece um caminho mais barato. A conquista avança como uma inundação: primeiro os pixels fáceis, por último os que estão atrás de muros.</p><button data-v="rot" data-play="1">Ver a propagação</button></li>
+    <li><h3>O custo de cada pixel</h3><p>Com f_max, C(t) é o maior degrau que o melhor caminho precisa subir desde uma semente. Atrás de uma borda forte, o custo salta. Com f_soma, os custos crescem com a distância percorrida.</p><button data-v="custo">Ver os custos</button></li>
+    <li><h3>A floresta de caminhos ótimos</h3><p>Cada pixel guarda o predecessor P(t). Seguindo os predecessores, chega-se sempre a uma semente: cada semente é a raiz de uma árvore. É essa floresta que dá nome ao método.</p><button data-v="floresta">Ver a floresta</button></li>
+    <li><h3>Os rótulos são a segmentação</h3><p>Cada pixel herda o rótulo da raiz da sua árvore. As fronteiras entre rótulos ficam sobre as bordas fortes, porque atravessá-las custaria mais do que chegar pelo outro lado.</p><button data-v="contorno">Ver o contorno</button></li>
+  </ul>
+  <p class="note">As imagens de exemplo são sintéticas, geradas pela própria página. A foto que você abrir fica só no seu navegador. Atalhos: <kbd>1</kbd> a <kbd>4</kbd> escolhem o rótulo, <kbd>0</kbd> é a borracha.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LC=['#9ca3af','#ff4f00','#2563eb','#16a34a','#a21caf'];
+const LRGB=[[0,0,0],[255,79,0],[37,99,235],[22,163,74],[162,28,175]];
+const LN=['Borracha','Objeto','Fundo','Região 3','Região 4'];
+const NB={4:[[1,0],[-1,0],[0,1],[0,-1]],8:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]};
+const CAP={
+ orig:'A foto como ela é, com as sementes pintadas por cima. Cada pixel é um vértice do grafo. Pinte com o mouse ou o dedo.',
+ pesos:'O grafo visto pelos pesos: cada pixel mostra o maior peso dos seus arcos. Claro = vizinhos muito diferentes = "muro" (borda).',
+ rot:'L(t): o rótulo da semente que conquistou cada pixel. Isso é a segmentação. Use "Ver propagação" para assistir ao Dijkstra.',
+ custo:'C(t): o custo do caminho ótimo até cada pixel. Escuro = alcançado com facilidade; claro = só atravessando um muro.',
+ floresta:'P(t): cada linha parte de um pixel e segue os predecessores até a semente. Juntas, as linhas formam as árvores da floresta.',
+ contorno:'A segmentação sobre a foto original, com as fronteiras entre regiões em amarelo.'};
+const MAXS=420;
+const st={W:0,H:0,N:0,rgb:null,seed:null,undo:[],F:null,Fkey:'',R:null,wm:null,view:'rot',cur:1,brush:3,anim:0,raf:0};
+const cv=$('cv'),cx=cv.getContext('2d'),ov=$('ov'),ox=ov.getContext('2d'),stage=$('stage'),pic=$('pic');
+
+const prm=()=>({cinza:$('modo').value==='cinza',adj:+$('adj').value,max:$('custo').value==='max',sigma:+$('sigma').value,beta:+$('beta').value});
+
+function setImage(img){
+  const s=Math.min(1,MAXS/Math.max(img.width,img.height));
+  st.W=Math.max(8,Math.round(img.width*s));st.H=Math.max(8,Math.round(img.height*s));st.N=st.W*st.H;
+  const oc=document.createElement('canvas');oc.width=st.W;oc.height=st.H;
+  const o=oc.getContext('2d');o.drawImage(img,0,0,st.W,st.H);
+  st.rgb=o.getImageData(0,0,st.W,st.H).data;
+  cv.width=st.W;cv.height=st.H;
+  st.seed=new Int8Array(st.N);st.undo=[];st.R=null;st.F=null;st.Fkey='';st.wm=null;
+  layout();
+}
+
+function gauss(f,C,s){
+  if(s<=0)return;
+  const {W,H}=st,r=Math.ceil(4*s),k=[];let sum=0;
+  for(let i=-r;i<=r;i++){const v=Math.exp(-(i*i)/(2*s*s));k.push(v);sum+=v}
+  for(let i=0;i<k.length;i++)k[i]/=sum;
+  const t=new Float32Array(f.length);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let c=0;c<C;c++){let a=0;for(let i=-r;i<=r;i++){const xx=Math.min(W-1,Math.max(0,x+i));a+=k[i+r]*f[(y*W+xx)*C+c]}t[(y*W+x)*C+c]=a}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let c=0;c<C;c++){let a=0;for(let i=-r;i<=r;i++){const yy=Math.min(H-1,Math.max(0,y+i));a+=k[i+r]*t[(yy*W+x)*C+c]}f[(y*W+x)*C+c]=a}
+}
+
+function feats(p){
+  const key=p.cinza+'|'+p.sigma;
+  if(st.F&&st.Fkey===key)return st.F;
+  const {N,rgb}=st,C=p.cinza?1:3,f=new Float32Array(N*C),lum=new Float32Array(N);
+  for(let i=0;i<N;i++){const r=rgb[4*i],g=rgb[4*i+1],b=rgb[4*i+2];
+    if(C===1)f[i]=.299*r+.587*g+.114*b;else{f[3*i]=r;f[3*i+1]=g;f[3*i+2]=b}}
+  gauss(f,C,p.sigma);
+  for(let i=0;i<N;i++)lum[i]=C===1?f[i]:.299*f[3*i]+.587*f[3*i+1]+.114*f[3*i+2];
+  st.F={f,C,lum};st.Fkey=key;st.wm=null;return st.F;
+}
+
+function wgt(F,s,t,beta){
+  const {f,C,lum}=F;let d2=0;
+  for(let c=0;c<C;c++){const d=f[s*C+c]-f[t*C+c];d2+=d*d}
+  const d=Math.sqrt(d2);
+  if(!beta)return d;
+  return lum[t]<lum[s]?d*(1+beta):d*(1-beta);
+}
+
+/* Heap binário de mínimo com desempate FIFO (ordem de inserção) */
+let hc=[],ho=[],hp=[];
+function hpush(c,o,p){let i=hc.length;hc.push(c);ho.push(o);hp.push(p);
+  while(i>0){const j=(i-1)>>1;if(hc[j]<c||(hc[j]===c&&ho[j]<o))break;hc[i]=hc[j];ho[i]=ho[j];hp[i]=hp[j];i=j}
+  hc[i]=c;ho[i]=o;hp[i]=p}
+function hpop(){const top=hp[0],c=hc.pop(),o=ho.pop(),p=hp.pop(),n=hc.length;
+  if(n){let i=0;for(;;){const l=2*i+1;if(l>=n)break;const r=l+1;
+    const m=(r<n&&(hc[r]<hc[l]||(hc[r]===hc[l]&&ho[r]<ho[l])))?r:l;
+    if(c<hc[m]||(c===hc[m]&&o<ho[m]))break;hc[i]=hc[m];ho[i]=ho[m];hp[i]=hp[m];i=m}
+    hc[i]=c;ho[i]=o;hp[i]=p}
+  return top}
+
+/* A IFT: Algoritmo 2 do artigo */
+function ift(F,p){
+  const {W,H,N,seed}=st,nb=NB[p.adj];
+  const P=new Int32Array(N).fill(-1),C=new Float64Array(N).fill(Infinity),L=new Int8Array(N),done=new Uint8Array(N),order=new Int32Array(N);
+  hc=[];ho=[];hp=[];let cnt=0,no=0;
+  for(let i=0;i<N;i++)if(seed[i]>0){C[i]=0;L[i]=seed[i];hpush(0,cnt++,i)}
+  while(hc.length){
+    const s=hpop();if(done[s])continue;done[s]=1;order[no++]=s;
+    const x=s%W,y=(s-x)/W;
+    for(const [dx,dy] of nb){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+      const t=ny*W+nx;if(done[t])continue;
+      const w=wgt(F,s,t,p.beta),nv=p.max?Math.max(C[s],w):C[s]+w;
+      if(nv<C[t]){P[t]=s;C[t]=nv;L[t]=L[s];hpush(nv,cnt++,t)}}
+  }
+  return {P,C,L,order,no};
+}
+
+/* Certificado de otimalidade: sementes com custo 0, consistência com P, condição de Bellman em todo arco, sem ciclos */
+function verify(F,p,R){
+  const {W,H,N,seed}=st,nb=NB[p.adj],ext=(c,w)=>p.max?Math.max(c,w):c+w;let bad=0;
+  for(let t=0;t<N;t++){
+    if(seed[t]>0&&(R.C[t]!==0||R.P[t]!==-1))bad++;
+    if(R.P[t]!==-1){const s=R.P[t];if(Math.abs(ext(R.C[s],wgt(F,s,t,p.beta))-R.C[t])>1e-6)bad++;if(R.L[t]!==R.L[s])bad++}
+    const x=t%W,y=(t-x)/W;
+    for(const [dx,dy] of nb){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const u=ny*W+nx;
+      if(R.C[u]>ext(R.C[t],wgt(F,t,u,p.beta))+1e-6)bad++}
+  }
+  const stt=new Uint8Array(N);
+  for(let t=0;t<N;t++){const path=[];let u=t;while(u!==-1&&stt[u]===0){stt[u]=1;path.push(u);u=R.P[u]}if(u!==-1&&stt[u]===1)bad++;for(const q of path)stt[q]=2}
+  return bad;
+}
+
+/* Kruskal com as sementes unidas num supervértice, depois gargalo do caminho na floresta */
+function kruskal(F,p,R){
+  const {W,H,N,seed}=st,nb=NB[p.adj],A=[],B=[],Wt=[];
+  for(let s=0;s<N;s++){const x=s%W,y=(s-x)/W;
+    for(const [dx,dy] of nb){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const t=ny*W+nx;
+      if(t>s){A.push(s);B.push(t);Wt.push(wgt(F,s,t,0))}}}
+  const idx=new Uint32Array(Wt.length);for(let i=0;i<idx.length;i++)idx[i]=i;
+  idx.sort((a,b)=>Wt[a]-Wt[b]);
+  const par=new Int32Array(N);for(let i=0;i<N;i++)par[i]=i;
+  const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  let first=-1;for(let i=0;i<N;i++)if(seed[i]>0){if(first<0)first=i;else par[find(i)]=find(first)}
+  const ea=[],eb=[],ew=[];
+  for(const i of idx){const ra=find(A[i]),rb=find(B[i]);if(ra!==rb){par[ra]=rb;ea.push(A[i]);eb.push(B[i]);ew.push(Wt[i])}}
+  const deg=new Int32Array(N+1);for(let i=0;i<ea.length;i++){deg[ea[i]+1]++;deg[eb[i]+1]++}
+  for(let i=0;i<N;i++)deg[i+1]+=deg[i];
+  const pos=deg.slice(),nbr=new Int32Array(2*ea.length),nw=new Float64Array(2*ea.length);
+  for(let i=0;i<ea.length;i++){nbr[pos[ea[i]]]=eb[i];nw[pos[ea[i]]++]=ew[i];nbr[pos[eb[i]]]=ea[i];nw[pos[eb[i]]++]=ew[i]}
+  const g=new Float64Array(N).fill(Infinity),q=new Int32Array(N);let qh=0,qt=0;
+  for(let i=0;i<N;i++)if(seed[i]>0){g[i]=0;q[qt++]=i}
+  while(qh<qt){const u=q[qh++];for(let j=deg[u];j<deg[u+1];j++){const v=nbr[j];if(g[v]===Infinity){g[v]=Math.max(g[u],nw[j]);q[qt++]=v}}}
+  let diff=0;for(let i=0;i<N;i++)if(Math.abs(g[i]-R.C[i])>1e-6)diff++;
+  return {diff,edges:ea.length};
+}
+
+function edgeMap(){
+  if(st.wm)return st.wm;
+  const {W,H,N}=st,F=st.F,m=new Float32Array(N);
+  for(let s=0;s<N;s++){const x=s%W,y=(s-x)/W;let mx=0;
+    for(const [dx,dy] of NB[4]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const w=wgt(F,s,ny*W+nx,0);if(w>mx)mx=w}
+    m[s]=mx}
+  const sm=Array.from(m.filter((_,i)=>i%7===0)).sort((a,b)=>a-b);
+  st.wm={m,top:Math.max(1,sm[Math.floor(sm.length*.99)]||1)};return st.wm;
+}
+
+function render(){
+  const {W,H,N,rgb,R}=st;if(!N)return;
+  const img=cx.createImageData(W,H),d=img.data,v=st.view;
+  let conq=null;
+  if(st.anim&&R){conq=new Uint8Array(N);for(let i=0;i<st.anim;i++)conq[R.order[i]]=1}
+  let cmx=1;if(v==='custo'&&R){cmx=0;for(let i=0;i<N;i++){const c=R.C[i];if(c<Infinity&&c>cmx)cmx=c}cmx=cmx||1}
+  const em=v==='pesos'?edgeMap():null;
+  for(let i=0;i<N;i++){
+    const r=rgb[4*i],g=rgb[4*i+1],b=rgb[4*i+2],l=.299*r+.587*g+.114*b;let R2=r,G2=g,B2=b;
+    if(v==='pesos'){const e=255*Math.min(1,em.m[i]/em.top);R2=G2=B2=e}
+    else if(v==='custo'){if(!R){R2=G2=B2=l*.4}else{const c=R.C[i],e=c===Infinity?255:255*Math.sqrt(c/cmx);R2=e;G2=e*.92;B2=e*.85}}
+    else if(v==='rot'){const L=R?R.L[i]:0;
+      if(L&&(!conq||conq[i])){const q=LRGB[L];R2=q[0]*.6+l*.4;G2=q[1]*.6+l*.4;B2=q[2]*.6+l*.4}else{R2=G2=B2=l*.35+10}}
+    else if(v==='floresta'){R2=G2=B2=l*.3+12}
+    else if(v==='contorno'&&R){const L=R.L[i],x=i%W;
+      if((x+1<W&&R.L[i+1]!==L)||(x>0&&R.L[i-1]!==L)||(i+W<N&&R.L[i+W]!==L)||(i>=W&&R.L[i-W]!==L)){R2=255;G2=221;B2=0}}
+    d[4*i]=R2;d[4*i+1]=G2;d[4*i+2]=B2;d[4*i+3]=255}
+  cx.putImageData(img,0,0);drawOv();
+}
+
+function drawOv(){
+  const {W,H,N,seed,R}=st;if(!N)return;
+  const dpr=window.devicePixelRatio||1,cw=cv.clientWidth,ch=cv.clientHeight;
+  ov.width=Math.round(cw*dpr);ov.height=Math.round(ch*dpr);ov.style.width=cw+'px';ov.style.height=ch+'px';
+  ox.clearRect(0,0,ov.width,ov.height);
+  const sx=ov.width/W,sy=ov.height/H;
+  if(st.view==='floresta'&&R&&!st.anim){
+    const step=Math.max(4,Math.round(Math.max(W,H)/34));ox.lineWidth=Math.max(1,1.3*dpr);ox.lineJoin='round';
+    for(let y=step>>1;y<H;y+=step)for(let x=step>>1;x<W;x+=step){
+      let p=y*W+x;if(R.P[p]===-1&&!seed[p])continue;
+      ox.strokeStyle=LC[R.L[p]];ox.globalAlpha=.7;ox.beginPath();ox.moveTo((x+.5)*sx,(y+.5)*sy);
+      let guard=0;while(R.P[p]!==-1&&guard++<N){p=R.P[p];const px=p%W;ox.lineTo((px+.5)*sx,((p-px)/W+.5)*sy)}
+      ox.stroke();ox.globalAlpha=1;ox.fillStyle=LC[R.L[y*W+x]];ox.beginPath();ox.arc((x+.5)*sx,(y+.5)*sy,1.8*dpr,0,7);ox.fill()}
+  }
+  if(st.view!=='pesos'){
+    const pad=Math.max(1,dpr);
+    ox.fillStyle='rgba(0,0,0,.55)';
+    for(let i=0;i<N;i++)if(seed[i]>0){const x=i%W;ox.fillRect(x*sx-pad,(i-x)/W*sy-pad,sx+2*pad,sy+2*pad)}
+    for(let i=0;i<N;i++)if(seed[i]>0){const x=i%W;ox.fillStyle=LC[seed[i]];ox.fillRect(x*sx,(i-x)/W*sy,sx+.5,sy+.5)}
+  }
+}
+
+function layout(){
+  if(!st.N)return;
+  const aw=stage.clientWidth-20,ah=Math.max(240,Math.min(window.innerHeight*.68,760));
+  const s=Math.min(aw/st.W,ah/st.H),cw=Math.floor(st.W*s),ch=Math.floor(st.H*s);
+  cv.style.width=cw+'px';cv.style.height=ch+'px';drawOv();
+}
+const ro=new ResizeObserver(layout);ro.observe(stage);
+
+function arcs(adj){const {W,H}=st;let m=2*((W-1)*H+W*(H-1));if(adj===8)m+=4*(W-1)*(H-1);return m}
+
+function stats(){
+  const p=prm(),R=st.R,sc=[0,0,0,0,0];
+  for(let i=0;i<st.N;i++)if(st.seed[i]>0)sc[st.seed[i]]++;
+  const ns=sc.reduce((a,b)=>a+b,0);
+  const fmt=n=>n.toLocaleString('pt-BR');
+  let h=`<dt>Grafo</dt><dd>${fmt(st.N)} vértices, ${fmt(arcs(p.adj))} arcos</dd>`+
+    `<dt>Tipo</dt><dd>${p.beta?'direcionado (β = '+p.beta.toFixed(1)+')':'não direcionado'}</dd>`+
+    `<dt>Sementes</dt><dd>${fmt(ns)} pixels</dd>`;
+  if(R){h+=`<dt>Tempo</dt><dd>${R.ms.toFixed(0)} ms</dd>`+
+    `<dt>Ótima?</dt><dd class="${R.bad?'bad':'ok'}">${R.bad?'falhou ('+fmt(R.bad)+' violações)':'sim, floresta de caminhos ótimos'}</dd>`;
+    if(R.no<st.N)h+=`<dt>Sem rótulo</dt><dd>${fmt(st.N-R.no)} pixels</dd>`}
+  else h+=`<dt>Status</dt><dd>${ns?'':'pinte ao menos uma semente'}</dd>`;
+  $('stats').innerHTML=h;
+  if(R){const cnt=[0,0,0,0,0];for(let i=0;i<st.N;i++)cnt[R.L[i]]++;
+    $('bars').innerHTML=[1,2,3,4].filter(l=>cnt[l]).map(l=>{const pc=100*cnt[l]/st.N;
+      return `<div class="bar"><span>${LN[l]}</span><i><b style="width:${pc.toFixed(1)}%;background:${LC[l]}"></b></i><em>${pc.toFixed(1)}%</em></div>`}).join('')}
+  else $('bars').innerHTML='';
+}
+
+function run(){
+  if(!st.N)return;stopAnim();
+  const p=prm(),F=feats(p);
+  if(!st.seed.some(v=>v>0)){st.R=null;stats();render();return}
+  const t0=performance.now();st.R=ift(F,p);st.R.ms=performance.now()-t0;
+  st.R.bad=verify(F,p,st.R);
+  $('msf').textContent='Confere se o custo de cada pixel é igual ao maior peso no caminho da floresta geradora mínima até a semente.';
+  stats();render();
+}
+
+function setView(v){
+  st.view=v;for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.v===v);
+  $('cap').textContent=CAP[v];if(v!=='rot')stopAnim();render();
+}
+
+function stopAnim(){if(st.raf)cancelAnimationFrame(st.raf);st.raf=0;st.anim=0;$('meterb').style.width='0';$('play').textContent='Ver propagação'}
+function play(){
+  if(!st.R){$('animtxt').textContent='Pinte sementes primeiro.';return}
+  if(st.raf){stopAnim();render();return}
+  setView('rot');const R=st.R,step=Math.max(1,Math.ceil(R.no/170));st.anim=1;$('play').textContent='Parar';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=()=>{st.anim=Math.min(R.no,st.anim+(reduce?R.no:step));
+    const c=R.C[R.order[st.anim-1]];
+    $('meterb').style.width=(100*st.anim/R.no)+'%';
+    $('animtxt').textContent=`${st.anim.toLocaleString('pt-BR')} de ${R.no.toLocaleString('pt-BR')} pixels conquistados · custo atual ${c.toFixed(1)}`;
+    render();
+    if(st.anim<R.no)st.raf=requestAnimationFrame(tick);else{st.raf=0;st.anim=0;$('play').textContent='Ver propagação';render()}};
+  st.raf=requestAnimationFrame(tick);
+}
+
+/* Pintura das sementes */
+let drawing=false,cs=null,lx=-1,ly=-1;
+function toImg(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*st.W),Math.floor((e.clientY-r.top)/r.height*st.H)]}
+function stamp(x,y){const b=st.brush-1,{W,H,seed}=st;
+  for(let dy=-b;dy<=b;dy++)for(let dx=-b;dx<=b;dx++){if(dx*dx+dy*dy>b*b+b)continue;const nx=x+dx,ny=y+dy;
+    if(nx<0||ny<0||nx>=W||ny>=H)continue;const p=ny*W+nx;if(seed[p]!==st.cur){cs.push(p,seed[p]);seed[p]=st.cur}}}
+function paint(e){const [x,y]=toImg(e);
+  if(lx<0){stamp(x,y)}else{const n=Math.max(Math.abs(x-lx),Math.abs(y-ly),1);for(let i=1;i<=n;i++)stamp(Math.round(lx+(x-lx)*i/n),Math.round(ly+(y-ly)*i/n))}
+  lx=x;ly=y;drawOv()}
+pic.addEventListener('pointerdown',e=>{if(!st.N)return;e.preventDefault();stopAnim();if(st.view==='pesos'||st.view==='custo')setView('orig');
+  drawing=true;cs=[];lx=-1;pic.setPointerCapture(e.pointerId);paint(e)});
+pic.addEventListener('pointermove',e=>{if(drawing)paint(e)});
+const endDraw=()=>{if(!drawing)return;drawing=false;lx=-1;if(cs.length)st.undo.push(cs);run()};
+pic.addEventListener('pointerup',endDraw);pic.addEventListener('pointercancel',endDraw);
+
+function undo(){const c=st.undo.pop();if(!c)return;for(let i=c.length-2;i>=0;i-=2)st.seed[c[i]]=c[i+1];run()}
+function line(x1,y1,x2,y2,l){const n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1),1);
+  for(let i=0;i<=n;i++){const x=Math.round(x1+(x2-x1)*i/n),y=Math.round(y1+(y2-y1)*i/n);
+    for(let d=-1;d<=1;d++){const yy=y+d;if(yy>=0&&yy<st.H&&x>=0&&x<st.W)st.seed[yy*st.W+x]=l}}}
+
+/* Imagens de exemplo (as mesmas dos testes em C++) */
+function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
+function gn(R){const u=R()||1e-9,v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function synth(W,H,fn){const c=document.createElement('canvas');c.width=W;c.height=H;const o=c.getContext('2d'),im=o.createImageData(W,H),R=rng(7);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [r,g,b]=fn(x,y,R),i=4*(y*W+x);im.data[i]=r;im.data[i+1]=g;im.data[i+2]=b;im.data[i+3]=255}
+  o.putImageData(im,0,0);return c}
+function exObjetos(){
+  setImage(synth(240,160,(x,y,R)=>{let v=150+60*x/240+12*gn(R);
+    if((x-65)**2+(y-80)**2<38**2)v=40+25*y/160+5*gn(R);
+    if(Math.abs(x-170)<32&&Math.abs(y-80)<40)v=130+5*gn(R);return[v,v,v]}));
+  line(50,80,80,80,1);line(160,80,180,80,3);line(5,5,235,5,2);line(5,155,235,155,2);
+  $('modo').value='cor';run();setView('rot');
+}
+function exDisco(){
+  setImage(synth(200,150,(x,y,R)=>{const n=6*gn(R);
+    return (x-100)**2+(y-75)**2<45**2?[200+n,60+n,60+n]:[45+n,146+n,45+n]}));
+  line(85,75,115,75,1);line(5,5,195,5,2);
+  $('modo').value='cor';run();setView('contorno');
+  $('cap').textContent='Disco vermelho sobre fundo verde com o mesmo brilho. Troque "Pixels" para tons de cinza e veja a borda desaparecer.';
+}
+
+/* Eventos */
+$('labs').innerHTML=[1,2,3,4,0].map(l=>`<button data-l="${l}" aria-pressed="${l===1}"><i style="background:${l?LC[l]:'transparent'};${l?'':'border:2px dashed var(--soft)'}"></i>${LN[l]}</button>`).join('');
+function pick(l){st.cur=l;for(const b of document.querySelectorAll('#labs button'))b.setAttribute('aria-pressed',+b.dataset.l===l)}
+$('labs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.l)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+document.querySelector('.steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  setView(b.dataset.v);stage.scrollIntoView({behavior:'smooth',block:'center'});if(b.dataset.play)play()});
+$('brush').addEventListener('input',e=>{st.brush=+e.target.value;$('brusho').textContent=st.brush+' px'});
+for(const id of ['custo','modo','adj'])$(id).addEventListener('change',run);
+$('sigma').addEventListener('input',e=>{$('sigmao').textContent=(+e.target.value).toFixed(1)});
+$('sigma').addEventListener('change',run);
+$('beta').addEventListener('input',e=>{$('betao').textContent=(+e.target.value).toFixed(1)});
+$('beta').addEventListener('change',run);
+$('undo').addEventListener('click',undo);
+$('clear').addEventListener('click',()=>{if(!st.N)return;const c=[];for(let i=0;i<st.N;i++)if(st.seed[i]){c.push(i,st.seed[i]);st.seed[i]=0}if(c.length)st.undo.push(c);run()});
+$('play').addEventListener('click',play);
+$('ex1').addEventListener('click',exObjetos);
+$('ex2').addEventListener('click',exDisco);
+$('kruskal').addEventListener('click',()=>{
+  const p=prm(),el=$('msf');
+  if(!st.R){el.textContent='Rode a IFT primeiro (pinte sementes).';return}
+  if(!p.max){el.textContent='A comparação só faz sentido com f_max: com f_soma o custo é uma soma, que nada tem a ver com a MST.';return}
+  if(p.beta){el.textContent='Grafo direcionado: Kruskal não se aplica. O análogo da MST é a arborescência mínima (Chu-Liu/Edmonds), e a equivalência com a IFT deixa de valer.';return}
+  const r=kruskal(st.F,p,st.R);
+  el.innerHTML=r.diff===0?`<span class="ok">Custos iguais em 100% dos pixels.</span> O Kruskal (com as sementes unidas num supervértice) aceitou ${r.edges.toLocaleString('pt-BR')} arestas, e o maior peso no caminho de cada pixel até a sua semente é exatamente C(t) da IFT.`
+    :`<span class="bad">${r.diff.toLocaleString('pt-BR')} pixels diferentes.</span>`});
+async function openFile(f){
+  if(!f||!f.type.startsWith('image/'))return;
+  try{const bmp=await createImageBitmap(f);setImage(bmp);run();setView('orig');
+    $('cap').textContent='Foto carregada. Escolha "Objeto" e pinte um traço dentro do objeto; depois escolha "Fundo" e pinte fora dele.'}
+  catch(err){$('cap').textContent='Não consegui abrir essa imagem. Tente um arquivo PNG ou JPG.'}
+}
+$('file').addEventListener('change',e=>openFile(e.target.files[0]));
+stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')});
+stage.addEventListener('dragleave',()=>stage.classList.remove('over'));
+stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('over');openFile(e.dataTransfer.files[0])});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,select'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if('01234'.includes(e.key)&&e.key.length===1)pick(+e.key)});
+
+exObjetos();
+}
+</script>
+</body>
+</html>

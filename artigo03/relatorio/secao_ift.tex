@@ -1,0 +1,214 @@
+% =============================================================================
+%  Seção do relatório: Image Foresting Transform (IFT)
+%  Para incluir no relatório principal:  \input{secao_ift}
+%  Pacotes necessários no preâmbulo: amsmath, amssymb, graphicx
+%  Bibliografia: referencias_ift.bib
+%
+%  ATENÇÃO AO LIMITE DE 4 PÁGINAS DO RELATÓRIO INTEIRO:
+%  este texto está completo de propósito. Os trechos marcados com
+%  [ESSENCIAL] devem ficar; o marcado com "pode ser resumido" pode encolher.
+% =============================================================================
+
+\section{Segmentação por caminho mínimo: a Image Foresting Transform}
+\label{sec:ift}
+
+% [ESSENCIAL] -----------------------------------------------------------------
+\subsection{Modelagem}
+
+A IFT~\cite{falcao2004ift} interpreta a imagem como um grafo \emph{direcionado}
+$G=(V,A)$, em que cada pixel é um vértice e $A$ é uma relação de adjacência
+(4- ou 8-vizinhança). Cada arco $(s,t)\in A$ recebe um peso $w(s,t)\geq 0$
+que mede a dissimilaridade entre os pixels: $w(s,t)=|I(s)-I(t)|$ em tons de
+cinza e $w(s,t)=\lVert \mathbf{I}(s)-\mathbf{I}(t)\rVert_2$ no espaço RGB, os
+mesmos pesos usados nos métodos baseados em árvore geradora mínima.
+
+Um caminho $\pi=\langle t_1,\dots,t_k\rangle$ recebe um custo $f(\pi)$. Usamos
+as duas funções de custo do artigo original, restritas a um conjunto de
+sementes $S\subseteq V$ (caminhos que não começam em $S$ custam $+\infty$):
+\begin{align}
+  f_{\max}(\langle t\rangle) = f_{\mathrm{sum}}(\langle t\rangle) &=
+    \begin{cases} 0 & t\in S\\ +\infty & t\notin S \end{cases} \\
+  f_{\max}(\pi\cdot\langle s,t\rangle) &= \max\{f_{\max}(\pi),\, w(s,t)\} \\
+  f_{\mathrm{sum}}(\pi\cdot\langle s,t\rangle) &= f_{\mathrm{sum}}(\pi) + w(s,t)
+\end{align}
+Cada semente recebe um rótulo (por exemplo, objeto ou fundo). A IFT calcula,
+para todo pixel $t$, um caminho de custo mínimo vindo de $S$, de modo que a
+união desses caminhos forma uma \emph{floresta de caminhos ótimos}. Cada pixel
+herda o rótulo da raiz da sua árvore; o mapa de rótulos $L$ é a segmentação.
+Com $f_{\max}$, o custo de um pixel é o menor ``degrau'' máximo que se precisa
+atravessar para alcançá-lo a partir de uma semente. Assim, a fronteira entre
+regiões se estabelece sobre as bordas fortes da imagem, o que corresponde à
+transformada watershed a partir de marcadores~\cite{falcao2004ift}.
+
+% [ESSENCIAL] -----------------------------------------------------------------
+\subsection{Algoritmo e implementação}
+
+O algoritmo é uma generalização do algoritmo de Dijkstra~\cite{dijkstra1959}
+para múltiplas fontes e funções de custo gerais (Algoritmo~2
+de~\cite{falcao2004ift}):
+(i)~todo pixel recebe $C(t)=+\infty$, $P(t)=\mathit{nil}$, e as sementes
+recebem $C(t)=0$ e entram numa fila de prioridade;
+(ii)~enquanto a fila não estiver vazia, remove-se o pixel $s$ de menor custo,
+cujo custo passa a ser definitivo;
+(iii)~para cada vizinho $t$ ainda não finalizado, calcula-se
+$c'=f(P^*(s)\cdot\langle s,t\rangle)$ e, se $c'<C(t)$, faz-se $P(t)\gets s$,
+$C(t)\gets c'$, $L(t)\gets L(s)$ e reinsere-se $t$ na fila.
+A correção é garantida para funções de custo \emph{monotônicas incrementais},
+como $f_{\max}$ e $f_{\mathrm{sum}}$ com pesos não negativos, em que estender
+um caminho nunca o barateia~\cite{falcao2004ift}.
+
+Implementamos o grafo de forma implícita (os vizinhos são calculados a partir
+das coordenadas, sem lista de adjacência) e a fila com um heap binário com
+remoção preguiçosa. O desempate é FIFO, por um contador de inserção, como
+recomendado pelos autores. Como $m\leq 8n$, a complexidade é
+$O((n+m)\log n)=O(n\log n)$; com custos inteiros, a fila de baldes de
+Dial~\cite{dial1969} reduz o tempo para $O(n+m+K)$.
+
+Para atestar a correção, implementamos um verificador independente do
+algoritmo que checa, para todo arco $(s,t)$, a condição de Bellman
+$C(t)\leq f(P^*(s)\cdot\langle s,t\rangle)$, a consistência
+$C(t)=f(P^*(P(t))\cdot\langle P(t),t\rangle)$ e a ausência de ciclos em $P$.
+Por indução sobre o comprimento de qualquer caminho, essas condições implicam
+que todo caminho da floresta é ótimo. O verificador aceitou todos os
+experimentos e rejeitou uma versão propositalmente incorreta do algoritmo.
+
+% [ESSENCIAL] -----------------------------------------------------------------
+\subsection{Relação com a árvore geradora mínima}
+
+Com $f_{\max}$, $C(t)$ é a \emph{distância minimax} de $t$ até $S$: o menor
+valor possível do maior peso de um caminho entre uma semente e $t$. Num grafo
+não direcionado, o caminho entre dois vértices dentro de uma árvore geradora
+mínima (MST) é um caminho minimax. É a mesma propriedade que faz as
+\emph{quasi-flat zones} de um grafo coincidirem com as da sua MST (Teorema~4
+de~\cite{cousty2018}). Se todas as sementes forem contraídas num único
+supervértice (o mesmo artifício que reduz a IFT com várias fontes a uma fonte
+única~\cite{falcao2004ift}), o algoritmo de Kruskal produz uma floresta
+geradora mínima (MSF) enraizada nas sementes, e o maior peso no caminho de $t$
+até a sua semente nessa floresta é exatamente $C(t)$. Toda MSF enraizada nas
+sementes é uma floresta de caminhos ótimos para $f_{\max}$; a recíproca vale a
+menos de empates~\cite{allene2010}. Verificamos isso experimentalmente:
+calculamos a MSF por Kruskal com Union-Find e obtivemos custos idênticos aos
+da IFT em 100\% dos pixels (Tabela~\ref{tab:ift}).
+
+Além disso, a MSF enraizada nas sementes é uma subfloresta da MST (mesma ordem
+de arestas): ela se obtém removendo $|S|-1$ arestas da MST. Isso unifica os
+três métodos do trabalho como \emph{formas de cortar a MST}. Felzenszwalb e
+Huttenlocher~\cite{felzenszwalb2004} cortam segundo um critério adaptativo
+($\mathrm{Dif}$ versus $\mathrm{Int}+k/|C|$); Cousty et al.~\cite{cousty2018}
+cortam por limiar e obtêm todas as escalas numa hierarquia; a IFT corta
+segundo as sementes fornecidas pelo usuário. As diferenças principais são que
+a IFT é \emph{supervisionada}, produz uma única partição e aceita qualquer
+função de custo suave (por exemplo, $f_{\mathrm{sum}}$, que não tem relação
+com a MST) e grafos direcionados.
+
+% [ESSENCIAL, pode ser resumido] ----------------------------------------------
+\subsection{Relação com fluxo em rede}
+
+O corte mínimo em grafos (\emph{graph cuts})~\cite{boykov2001} recebe a mesma
+entrada da IFT: as sementes do objeto são ligadas a uma fonte $s$ e as do
+fundo a um sumidouro $t$ por arcos de capacidade infinita, e cada aresta
+recebe uma capacidade $\kappa(e)$ que mede \emph{similaridade} (decrescente em
+$w$). Pelo teorema do fluxo máximo e corte mínimo~\cite{fordfulkerson1956}, o
+fluxo máximo de $s$ a $t$ fornece o corte que minimiza
+$\sum_{e\in\text{corte}}\kappa(e)$. A IFT com $f_{\max}$ resolve a versão
+$\ell_\infty$ desse problema: minimiza a \emph{maior} similaridade entre as
+arestas cortadas~\cite{ciesielski2012}. Uma forma intuitiva de ver isso: com
+capacidades $\kappa(e)^p$ e $p\to\infty$, a soma é dominada pelo maior termo e
+os cortes mínimos convergem para os cortes da MSF, isto é, para a solução da
+IFT com $f_{\max}$~\cite{allene2010,couprie2011}. O arcabouço \emph{power
+watershed}~\cite{couprie2011} reúne corte mínimo, \emph{random walker} e
+caminhos mínimos numa mesma família de energias.
+
+Na prática, há três diferenças importantes. Primeiro, o fluxo máximo é
+superlinear, enquanto a IFT é quase linear. Segundo, o corte mínimo tende a
+favorecer fronteiras curtas (viés de encolhimento), ao passo que a IFT pode
+``vazar'' por um único ponto fraco da borda. Terceiro, o corte mínimo com três
+ou mais rótulos (\emph{multiway cut}) é NP-difícil, enquanto a IFT trata
+qualquer número de rótulos na mesma execução. Por fim, o próprio caminho
+mínimo é um caso particular de fluxo de custo mínimo (enviar uma unidade de
+fluxo da fonte a cada pixel).
+
+% [ESSENCIAL] -----------------------------------------------------------------
+\subsection{O caso de grafos direcionados}
+
+A IFT é definida desde a origem sobre grafos direcionados: a adjacência não
+precisa ser simétrica, e o algoritmo e sua prova permanecem válidos para pesos
+assimétricos fixos e não negativos. Implementamos pesos com polaridade,
+$w(s,t)=d\,(1+\beta)$ quando o arco desce de uma região clara para uma escura
+e $w(s,t)=d\,(1-\beta)$ quando sobe, com $d=\lVert\mathbf{I}(s)-\mathbf{I}(t)\rVert$.
+Com $\beta>0$, entrar num objeto escuro custa mais do que sair dele, e a
+fronteira se desloca na faixa de transição. Ideia semelhante é explorada na
+IFT orientada~\cite{miranda2014}.
+
+Já a árvore geradora mínima deixa de existir. O análogo direcionado é a
+\emph{arborescência geradora mínima}: a partir de uma raiz $r$, todo vértice
+$v\neq r$ recebe exatamente um arco de entrada e é alcançável a partir de $r$.
+Os algoritmos de Kruskal e Prim deixam de ser corretos, porque a propriedade
+do corte não vale para arcos. O problema é resolvido pelo algoritmo de
+Chu--Liu/Edmonds~\cite{chuliu1965,edmonds1967}, em $O(|V||A|)$:
+(i)~cada vértice $v\neq r$ escolhe seu arco de entrada mais barato;
+(ii)~se não houver ciclo, essa é a solução;
+(iii)~caso contrário, o ciclo é contraído num supervértice, os arcos que
+entram nele passam a pesar $w'(u,v)=w(u,v)-w(\text{arco escolhido para }v)$,
+o problema é resolvido recursivamente e o ciclo é expandido removendo o arco
+que conflita com o arco de entrada escolhido. Com várias sementes, cria-se uma
+raiz virtual ligada a cada semente com peso zero, e o resultado é uma floresta
+com uma árvore por semente.
+
+Além disso, \emph{a equivalência entre IFT com $f_{\max}$ e floresta geradora
+mínima deixa de valer}. Considere a raiz $r$ e os arcos $r\!\to\!a$ (peso 10),
+$a\!\to\!v$ (peso 1) e $r\!\to\!v$ (peso 9). A arborescência mínima escolhe
+$\{r\!\to\!a,\ a\!\to\!v\}$ (custo total 11), e o caminho até $v$ tem degrau
+máximo 10. A IFT com $f_{\max}$ alcança $v$ diretamente por $r\!\to\!v$, com
+custo 9. No caso não direcionado a MST seria $\{a\text{--}v,\ r\text{--}v\}$
+(custo 10), compatível com a IFT. Por isso, para Felzenszwalb e para as
+\emph{quasi-flat zones}, que dependem do Kruskal, um grafo direcionado precisa
+ser simetrizado (por exemplo, $w(\{s,t\})=\max\{w(s,t),w(t,s)\}$), enquanto
+a IFT o trata diretamente.
+
+% [ESSENCIAL] -----------------------------------------------------------------
+\subsection{Experimentos}
+
+A Tabela~\ref{tab:ift} resume os experimentos (8-vizinhança, suavização
+gaussiana com $\sigma=0{,}8$). Na imagem sintética em tons de cinza, com um
+objeto escuro de alto contraste, um objeto de baixo contraste e um fundo com
+rampa e textura, a IFT com $f_{\max}$ recuperou os dois objetos com
+exatamente suas áreas reais (disco: 4.509 pixels; retângulo: 4.977). A imagem
+colorida contém um disco vermelho sobre fundo verde com \emph{a mesma
+luminância}: em cor a segmentação também é exata (6.349 pixels), mas
+convertida para tons de cinza a borda
+desaparece, e a fronteira vaga pela textura (63\% da área do disco). Isso
+mostra que a qualidade da IFT depende diretamente do quanto os pesos dos arcos
+separam as regiões. Por isso o método se beneficia de usar todos os canais de
+cor.
+
+\begin{table}[ht]
+\centering
+\caption{Resultados da IFT. ``Ótima'' indica aprovação no verificador de
+otimalidade; ``= MSF'' indica custos idênticos aos da floresta geradora mínima
+obtida por Kruskal.}
+\label{tab:ift}
+\begin{tabular}{llrcc}
+\hline
+Imagem / configuração & Custo & Pixels do objeto & Ótima & = MSF \\
+\hline
+Objetos (cinza), disco    & $f_{\max}$ & 4.509 & sim & sim \\
+Objetos (cinza), retângulo & $f_{\max}$ & 4.977 & sim & sim \\
+Objetos (cinza), disco    & $f_{\mathrm{sum}}$ & 4.543 & sim & -- \\
+Objetos, direcionado $\beta=0{,}5$, disco & $f_{\max}$ & 4.691 & sim & n/a \\
+Disco isoluminante em cor   & $f_{\max}$ & 6.349 & sim & sim \\
+Disco isoluminante em cinza & $f_{\max}$ & 4.009 & sim & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.32\linewidth]{../resultados/objetos_max_contorno.png}\hfill
+\includegraphics[width=0.32\linewidth]{../resultados/disco_cor_contorno.png}\hfill
+\includegraphics[width=0.32\linewidth]{../resultados/disco_cinza_contorno.png}
+\caption{IFT com $f_{\max}$ (sementes em amarelo, fronteiras em vermelho).
+Esquerda: imagem em tons de cinza. Centro: disco isoluminante segmentado em
+cor. Direita: a mesma imagem convertida para tons de cinza.}
+\label{fig:ift}
+\end{figure}
