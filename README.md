@@ -45,11 +45,11 @@ O "maior degrau" de um caminho na AGM aparece nos três: é a variação interna
 | **João Paulo Saraiva** | Conduziu os experimentos, variando o parâmetro `k`, o tamanho mínimo de região (`min_size`), a vizinhança e a suavização `σ`, em imagens em tons de cinza e coloridas. |
 | **Júlia Carmo** | Analisou os resultados dos experimentos e redigiu a parte do relatório em LaTeX. |
 
-### Grupo 02 — Cousty et al. (`artigo02/`)
+### Grupo 02 — Hierarchical Segmentations with Graphs (`artigo02/`)
 
 | Integrante | O que fez |
 |------------|-----------|
-| **Vitor Luis** | Estudou o artigo e buscou implementações de referência; finalizou os códigos para a entrega; revisou o relatório e propôs mudanças. |
+| **Vitor Luis** | Estudou o artigo e buscou implementações de referência; finalizou os códigos para a entrega; revisou o relatório e propôs mudanças. Também desenvolveu uma interface interativa (qfz-interativo) para ilustrar como o código funciona na prática.|
 | **Gabriel Lucas** | Estudou o artigo e buscou implementações de referência; finalizou os códigos para a entrega; revisou o relatório e propôs mudanças. |
 | **Bruno Bicalho** | Estudou o artigo e buscou exemplos práticos; testou e corrigiu os códigos; organizou as informações e redigiu o relatório em LaTeX. |
 | **Guilherme Zuim** | Estudou o artigo e buscou exemplos práticos; testou e corrigiu os códigos; organizou as informações e redigiu o relatório em LaTeX. |
