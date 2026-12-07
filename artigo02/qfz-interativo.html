@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QFZ interativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: precise, calm, explains each step in plain words
+   IDEA the same precision instrument as the group's IFT page: photo under a lens, the hierarchy as a scale you cut
+   PICTURE the photo, live: weights, segmentation, saliency; under it the merge tree with a draggable cut line
+   COLOUR aluminium ground, black ink, orange #ff4f00 for actions and pixel A, blue #2563eb for pixel B
+   TYPE Geist 600 + Geist
+   LAYOUT laptop: stage + tree left, instrument panel right; phone: title, image, tree, controls, steps */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#e9eaec);--soft:light-dark(#545860,#a3a7ad);--card:light-dark(#ffffff,#1d1f22);--line:light-dark(#cdd0d5,#30333a);--acc:#ff4f00;--accInk:light-dark(#c43a00,#ff7a3d);--blu:#2563eb}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,36px) max(4vw,16px)}
+button,select,input,label.file{font:inherit;font-size:15px;color:var(--ink)}
+.btn:focus-visible,.tabs button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding-bottom:0}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600;text-wrap:balance;max-width:30ch}
+.lede{max-width:70ch;color:var(--soft);margin:8px 0 0}
+</style>
+<header class="band top">
+  <h1>Segmentação hierárquica: zonas quase-planas, MST e saliência</h1>
+  <p class="lede">A mesma lógica do nosso código em C++ (Cousty, Najman, Kenmochi e Guimarães, 2018), rodando no navegador. A imagem vira um grafo, o Kruskal junta as regiões numa árvore, e cortar essa árvore em alturas diferentes dá segmentações em escalas diferentes.</p>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:start;max-width:1400px}
+@media(max-width:920px){.work{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{position:relative;display:flex;justify-content:center;align-items:center;background:#0c0d0f;border-radius:12px;min-height:240px;padding:10px;touch-action:none}
+.pic{position:relative;line-height:0;cursor:crosshair}
+#cv{display:block;image-rendering:pixelated;border-radius:4px}
+#ov{position:absolute;inset:0;pointer-events:none}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:rgba(255,79,0,.18);border:2px dashed var(--acc);border-radius:12px;color:#fff;font-weight:600}
+.stage.over .drop{display:grid}
+.cap{margin:10px 2px 0;color:var(--soft);font-size:15px;min-height:3em}
+.scale{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+.scale h2{font-size:16px;font-weight:600;margin:0}
+.srow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.big{font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:15px;font-weight:400;color:var(--soft);letter-spacing:0}
+#k{width:100%;accent-color:var(--acc);margin:10px 0 2px;height:28px}
+.lvl{font-size:14px;color:var(--soft);margin:0}
+.fig{position:relative;height:230px;margin-top:8px;touch-action:none;cursor:ns-resize}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:13px;fill:var(--soft);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.lam{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.lam input{width:8em;font-size:16px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 8px}
+.anim{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.meter{flex:1 1 160px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--acc)}
+.anim span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.btn{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:20px}
+.grp h2{font-size:16px;font-weight:600;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:9px;background:var(--ink);color:var(--bg);cursor:pointer;font-weight:600}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;align-items:center;font-size:15px}
+.f select{font-size:16px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 8px}
+.f input[type=range]{width:100%;accent-color:var(--acc)}
+.f output{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+.msf{font-size:14px;color:var(--soft);margin:8px 0 0}
+.pickout{font-size:15px;margin:8px 0 0}
+.pickout b.a{color:var(--accInk)}
+.pickout b.b{color:var(--blu)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--soft)}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.ok{color:#15803d;font-weight:600}
+.bad{color:#dc2626;font-weight:600}
+.bars{display:grid;gap:5px;margin-top:6px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:13px}
+.bar i{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--ink)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ver{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.ver li{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:8px}
+</style>
+<main class="band work">
+  <section>
+    <div class="tabs" id="tabs" role="toolbar" aria-label="Visão">
+      <button data-v="orig">Foto</button>
+      <button data-v="pesos">Grafo (pesos)</button>
+      <button data-v="seg">Segmentação</button>
+      <button data-v="rot">Regiões</button>
+      <button data-v="contorno">Contorno</button>
+      <button data-v="sal">Saliência</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="pic" id="pic"><canvas id="cv" width="10" height="10"></canvas><canvas id="ov"></canvas></div>
+      <div class="drop">Solte a imagem aqui</div>
+    </div>
+    <p class="cap" id="cap"></p>
+
+    <div class="scale">
+      <div class="srow">
+        <h2>Escala: onde cortar a árvore</h2>
+        <div class="big" id="kbig">0 <small>regiões</small></div>
+      </div>
+      <input type="range" id="k" min="0" max="1000" value="300" aria-label="Número de regiões">
+      <p class="lvl" id="lvl"></p>
+      <div class="fig" id="dendro"><svg id="dsvg" role="img" aria-label="Árvore de fusões com a linha de corte"></svg></div>
+      <p class="lvl" style="margin-bottom:10px">A árvore mostra só as últimas fusões, as do topo. Cada quadradinho é uma região naquele ponto, pintada com a cor média do corte atual. Arraste na árvore para subir ou descer a linha de corte.</p>
+      <div class="lam">
+        <label for="lam">Ou corte no nível λ:</label>
+        <input type="number" id="lam" min="0" step="any">
+        <button class="btn" id="lamgo">Cortar</button>
+        <span class="msf" id="lamunit" style="margin:0"></span>
+      </div>
+      <div class="anim">
+        <button class="btn go" id="play">Ver o Kruskal juntar as regiões</button>
+        <div class="meter" aria-hidden="true"><b id="meterb"></b></div>
+        <span id="animtxt">Do pixel isolado até a escala escolhida, uma fusão por vez.</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="grp">
+      <h2>1. Imagem</h2>
+      <div class="row">
+        <label class="file">Abrir PNG<input type="file" id="file" accept="image/*"></label>
+        <button class="btn" id="ex1">Exemplo: formas</button>
+        <button class="btn" id="ex2">Exemplo: cor × cinza</button>
+      </div>
+      <p class="msf">Ou arraste uma imagem para a área escura. Imagens grandes são reduzidas para até 220 px (o C++ roda na resolução cheia).</p>
+    </div>
+
+    <div class="grp">
+      <h2>2. Grafo</h2>
+      <div class="f">
+        <label for="modo">Pixels</label>
+        <select id="modo"><option value="cor">Cor (R, G, B)</option><option value="cinza">Tons de cinza</option></select>
+        <label for="metric">Diferença de cor</label>
+        <select id="metric"><option value="l2">Euclidiana em RGB</option><option value="linf">Maior canal (L∞)</option><option value="lab">ΔE em Lab</option></select>
+        <label for="adj">Vizinhança</label>
+        <select id="adj"><option value="4">4 vizinhos</option><option value="8">8 vizinhos</option></select>
+        <label for="sigma">Suavização σ</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="range" id="sigma" min="0" max="3" step="0.1" value="0"><output id="sigmao">0</output></div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h2>3. Hierarquia</h2>
+      <div class="f">
+        <label for="attr">Critério</label>
+        <select id="attr"><option value="area">Extinção por área</option><option value="dynamics">Extinção por dinâmica</option><option value="volume">Extinção por volume</option><option value="none">Sem filtro (QFZ pura)</option></select>
+      </div>
+      <p class="msf" id="attrhelp"></p>
+    </div>
+
+    <div class="grp">
+      <h2>4. Dois pixels: o LCA</h2>
+      <p class="msf" style="margin-top:0">Clique em um pixel (A) e depois em outro (B) na imagem. O menor ancestral comum dos dois na árvore diz em que nível eles passam a ficar na mesma região.</p>
+      <div class="pickout" id="pickout"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="unpick">Limpar A e B</button></div>
+    </div>
+
+    <div class="grp">
+      <h2>Resultado</h2>
+      <dl id="stats"></dl>
+      <h2 style="margin-top:14px">Tempo por etapa</h2>
+      <div class="bars" id="times"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="verify">Verificar os teoremas</button></div>
+      <ul class="ver" id="ver"></ul>
+    </div>
+  </aside>
+</main>
+
+<style>
+.how{max-width:1400px}
+.how h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+.how>p{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;margin:0;padding:0;list-style:none}
+.steps li{border-top:2px solid var(--ink);padding-top:10px}
+.steps h3{font-size:17px;margin:0 0 4px;font-weight:600}
+.steps p{margin:0 0 8px;font-size:15px}
+.steps button{background:none;border:0;padding:0;color:var(--accInk);font-weight:600;cursor:pointer;min-height:32px;font-size:15px}
+.note{font-size:13px;color:var(--soft);margin-top:22px}
+</style>
+<section class="band how">
+  <h2>O que o código faz, passo a passo</h2>
+  <p>Cada etapa corresponde a uma parte do programa em C++ e a uma visão desta página. Clique para ver.</p>
+  <ul class="steps">
+    <li><h3>1. A imagem vira um grafo</h3><p>Cada pixel é um vértice, ligado aos 4 ou 8 vizinhos. O peso da aresta é o quanto as cores dos dois pixels diferem. Na visão de pesos, claro quer dizer "vizinhos muito diferentes": é ali que estão as bordas. (graph.cpp)</p><button data-v="pesos">Ver os pesos</button></li>
+    <li><h3>2. Kruskal junta as regiões</h3><p>As arestas são ordenadas da mais leve para a mais pesada. O Kruskal percorre essa lista e, sempre que uma aresta liga duas regiões diferentes (o Union-Find responde isso), junta as duas. Cada junção usa uma aresta da árvore geradora mínima. (edge_sort.hpp, bpt.cpp)</p><button data-v="rot" data-play="1">Ver as fusões</button></li>
+    <li><h3>3. A árvore das fusões</h3><p>Cada junção vira um nó novo, pai das duas regiões unidas, com altura igual ao peso da aresta usada. As folhas são os pixels e a raiz é a imagem inteira. É a árvore desenhada sob a imagem, e é a hierarquia de zonas quase-planas do artigo (Teorema 4: a MST basta). </p><button data-v="rot">Ver a árvore</button></li>
+    <li><h3>4. Extinção: quais fusões importam</h3><p>Pelo peso puro, uma faixa de pixels parecidos pode "vazar" entre dois objetos. A extinção dá a cada fusão uma nova altura: o tamanho (área), o contraste (dinâmica) ou os dois (volume) da menor das duas regiões que se juntam. Regiões importantes passam a se fundir só no alto da árvore. (attributes.cpp)</p><button data-v="seg">Ver a segmentação</button></li>
+    <li><h3>5. Saliência com o LCA</h3><p>Para cada par de vizinhos, a saliência é a altura em que os dois entram na mesma região: o nó do menor ancestral comum (LCA). Com o Euler tour e a sparse table, cada consulta custa O(1). Clique em dois pixels para ver uma consulta. (lca.cpp, saliency.cpp)</p><button data-v="sal">Ver o mapa de saliência</button></li>
+    <li><h3>6. Cortar a árvore = segmentar</h3><p>Uma linha horizontal na árvore separa as fusões já feitas das que ainda não aconteceram. Cada pedaço que fica abaixo da linha é uma região. Arraste a linha ou o controle de escala para trocar de escala. (segmentation.cpp)</p><button data-v="contorno">Ver o contorno</button></li>
+  </ul>
+  <p class="note">As imagens de exemplo são sintéticas, geradas pela própria página. A imagem que você abrir fica só no seu navegador. O botão "Verificar os teoremas" roda as mesmas checagens V1 a V6 da opção --verify do programa.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAXS=220;
+const CAP={
+ orig:'A imagem original. Cada pixel é um vértice do grafo. Clique em dois pixels para ver em que nível eles se juntam.',
+ pesos:'O grafo visto pelos pesos: cada pixel mostra a maior diferença para um vizinho. Claro = vizinhos muito diferentes = provável borda.',
+ seg:'A partição atual: cada região pintada com a sua cor média. Mova o controle de escala para ver mais ou menos regiões.',
+ rot:'A mesma partição com uma cor sorteada por região, para enxergar regiões vizinhas parecidas. "Ver o Kruskal" anima as fusões.',
+ contorno:'As fronteiras da partição atual sobre a foto, em amarelo.',
+ sal:'Mapa de saliência na grade de Khalimsky (como na Fig. 5 do artigo): entre cada par de pixels vizinhos aparece a altura em que eles se juntam. Quanto mais clara a linha, mais alto na árvore a fronteira sobrevive.'};
+const HELP={
+ area:'Uma região "morre" quando encosta numa maior. Cortar em λ = 500 deixa regiões que resistiram até ter cerca de 500 pixels.',
+ dynamics:'Sobrevive a região mais contrastada (mais funda). Manchas pequenas e escuras resistem até o fim: compare com a área.',
+ volume:'Mistura tamanho e contraste: área × profundidade do "lago" que a região forma.',
+ none:'Sem filtro: dois pixels se juntam no nível da maior diferença de cor que precisam atravessar. Sofre com vazamentos entre objetos.'};
+const UNIT={area:'(área em pixels)',dynamics:'(contraste)',volume:'(volume)',none:'(diferença de cor)'};
+const st={W:0,H:0,N:0,rgb:null,view:'seg',k:6,pick:[],pnode:-1,R:null,cut:null,raf:0,pm:null};
+const cv=$('cv'),cx=cv.getContext('2d'),ov=$('ov'),ox=ov.getContext('2d'),stage=$('stage'),pic=$('pic'),dsvg=$('dsvg');
+const prm=()=>({gray:$('modo').value==='cinza',metric:$('metric').value,adj:+$('adj').value,sigma:+$('sigma').value,attr:$('attr').value});
+const fmt=v=>Number.isInteger(v)?v.toLocaleString('pt-BR'):v.toLocaleString('pt-BR',{maximumFractionDigits:v<10?2:1});
+
+/* ---------- imagem e pré-processamento (image.cpp) ---------- */
+function setImage(img){
+  const s=Math.min(1,MAXS/Math.max(img.width,img.height));
+  st.W=Math.max(8,Math.round(img.width*s));st.H=Math.max(8,Math.round(img.height*s));st.N=st.W*st.H;
+  const oc=document.createElement('canvas');oc.width=st.W;oc.height=st.H;
+  const o=oc.getContext('2d');o.drawImage(img,0,0,st.W,st.H);
+  st.rgb=o.getImageData(0,0,st.W,st.H).data;st.pick=[];st.pnode=-1;
+}
+function gauss(f,W,H,C,s){
+  if(s<=0)return;
+  const r=Math.max(1,Math.ceil(4*s)),k=[];let sum=0;
+  for(let i=-r;i<=r;i++){const v=Math.exp(-(i*i)/(2*s*s));k.push(v);sum+=v}
+  for(let i=0;i<k.length;i++)k[i]/=sum;
+  const t=new Float64Array(f.length);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let c=0;c<C;c++){let a=0;for(let i=-r;i<=r;i++){const xx=Math.min(W-1,Math.max(0,x+i));a+=k[i+r]*f[(y*W+xx)*C+c]}t[(y*W+x)*C+c]=a}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let c=0;c<C;c++){let a=0;for(let i=-r;i<=r;i++){const yy=Math.min(H-1,Math.max(0,y+i));a+=k[i+r]*t[(yy*W+x)*C+c]}f[(y*W+x)*C+c]=a}
+}
+function toLab(f,N){
+  const lin=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+  const ff=t=>{const d=6/29;return t>d*d*d?Math.cbrt(t):t/(3*d*d)+4/29};
+  for(let p=0;p<N;p++){const r=lin(f[3*p]),g=lin(f[3*p+1]),b=lin(f[3*p+2]);
+    const X=.4124564*r+.3575761*g+.1804375*b,Y=.2126729*r+.7151522*g+.072175*b,Z=.0193339*r+.119192*g+.9503041*b;
+    const fx=ff(X/.95047),fy=ff(Y),fz=ff(Z/1.08883);
+    f[3*p]=116*fy-16;f[3*p+1]=500*(fx-fy);f[3*p+2]=200*(fy-fz)}
+}
+function features(p){
+  const {N,rgb,W,H}=st,C=p.gray?1:3,f=new Float64Array(N*C);
+  for(let i=0;i<N;i++){const r=rgb[4*i],g=rgb[4*i+1],b=rgb[4*i+2];
+    if(C===1)f[i]=(r*77+g*150+b*29)>>8; /* mesma conversão do stb_image */else{f[3*i]=r;f[3*i+1]=g;f[3*i+2]=b}}
+  gauss(f,W,H,C,p.sigma);
+  if(C===3&&p.metric==='lab')toLab(f,N);
+  return {f,C};
+}
+
+/* ---------- grafo G=(V,E,w) na grade (graph.cpp) ---------- */
+function buildGraph(F,W,H,adj,linf){
+  const {f,C}=F;let m=(W-1)*H+W*(H-1);if(adj===8)m+=2*(W-1)*(H-1);
+  const src=new Int32Array(m),dst=new Int32Array(m),w=new Float64Array(m);let e=0;
+  const add=(p,q)=>{let d=0;
+    if(C===1)d=Math.abs(f[p]-f[q]);
+    else if(linf){for(let c=0;c<3;c++)d=Math.max(d,Math.abs(f[3*p+c]-f[3*q+c]))}
+    else{for(let c=0;c<3;c++){const t=f[3*p+c]-f[3*q+c];d+=t*t}d=Math.sqrt(d)}
+    src[e]=p;dst[e]=q;w[e++]=d};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;
+    if(x+1<W)add(p,p+1);if(y+1<H)add(p,p+W);
+    if(adj===8&&y+1<H){if(x+1<W)add(p,p+W+1);if(x>0)add(p,p+W-1)}}
+  return {n:W*H,m,src,dst,w};
+}
+
+/* ---------- ordenação: counting sort ou sort comparativo (edge_sort.hpp) ---------- */
+function sortIdx(w){
+  const m=w.length,lim=Math.max(65536,2*m),o=new Int32Array(m);let ok=true,mx=0;
+  for(let i=0;i<m;i++){const v=w[i];if(v<0||v!==Math.floor(v)||v>lim){ok=false;break}if(v>mx)mx=v}
+  if(ok){const s=new Int32Array(mx+2);for(let i=0;i<m;i++)s[w[i]+1]++;for(let k=1;k<=mx+1;k++)s[k]+=s[k-1];for(let e=0;e<m;e++)o[s[w[e]]++]=e}
+  else{for(let i=0;i<m;i++)o[i]=i;o.sort((a,b)=>w[a]-w[b]||a-b)}
+  return {o,counting:ok};
+}
+
+/* ---------- Kruskal + Union-Find => BPTAO e MST (bpt.cpp) ---------- */
+function bpt(n,src,dst,w,o){
+  const NN=2*n-1,par=new Int32Array(NN).fill(-1),L=new Int32Array(n-1),R=new Int32Array(n-1),alt=new Float64Array(NN),mst=new Int32Array(n-1);
+  const up=new Int32Array(n),rk=new Uint8Array(n),top=new Int32Array(n);
+  for(let i=0;i<n;i++){up[i]=i;top[i]=i}
+  const find=x=>{while(up[x]!==x){up[x]=up[up[x]];x=up[x]}return x};
+  let nx=n;
+  for(let i=0;i<o.length&&nx<NN;i++){const e=o[i];let a=find(src[e]),b=find(dst[e]);if(a===b)continue;
+    const ta=top[a],tb=top[b];par[ta]=nx;par[tb]=nx;L[nx-n]=ta;R[nx-n]=tb;alt[nx]=w[e];mst[nx-n]=e;
+    if(rk[a]<rk[b]){const t=a;a=b;b=t}up[b]=a;if(rk[a]===rk[b])rk[a]++;top[a]=nx;nx++}
+  if(nx!==NN)throw new Error('grafo desconexo');
+  return {n,NN,root:NN-1,par,L,R,alt,mst};
+}
+function qfzRegions(T){let c=T.n;for(let k=T.n;k<T.NN;k++){const p=T.par[k];if(p<0||T.alt[p]!==T.alt[k])c++}return c}
+
+/* ---------- atributos, mínimos, extinção, persistência (attributes.cpp) ---------- */
+function attribute(T,kind){
+  const {n,NN,par,L,R,alt}=T,a=new Float64Array(NN);
+  if(kind==='area'){a.fill(1,0,n);for(let k=n;k<NN;k++)a[k]=a[L[k-n]]+a[R[k-n]];return a}
+  if(kind==='dynamics'){const mn=new Float64Array(NN).fill(Infinity);
+    for(let k=n;k<NN;k++)mn[k]=Math.min(alt[k],mn[L[k-n]],mn[R[k-n]]);
+    for(let k=n;k<NN;k++){const p=par[k];a[k]=(p>=0?alt[p]:alt[k])-mn[k]}return a}
+  const ar=attribute(T,'area');
+  for(let k=n;k<NN;k++){const p=par[k];a[k]=ar[k]*((p>=0?alt[p]:alt[k])-alt[k])+a[L[k-n]]+a[R[k-n]]}
+  return a;
+}
+function minima(T){
+  const {n,NN,par,L,R,alt}=T,flat=new Uint8Array(NN),mi=new Uint8Array(NN);
+  for(let k=n;k<NN;k++){const ok=c=>c<n||(flat[c]&&alt[c]===alt[k]);flat[k]=ok(L[k-n])&&ok(R[k-n])?1:0}
+  for(let k=n;k<NN;k++){const p=par[k];mi[k]=flat[k]&&(p<0||alt[p]>alt[k])?1:0}
+  return mi;
+}
+function extinction(T,at,mi){
+  const {n,NN,L,R,alt}=T,dom=new Int32Array(NN).fill(-1),ext=new Float64Array(NN),pers=new Float64Array(n-1);let nmin=0;
+  const wins=(a,b)=>{if(at[a]!==at[b])return at[a]>at[b];const ma=dom[a],mb=dom[b];if(alt[ma]!==alt[mb])return alt[ma]<alt[mb];return ma<mb};
+  for(let k=n;k<NN;k++){
+    if(mi[k]){dom[k]=k;nmin++;continue}
+    const a=L[k-n],b=R[k-n];
+    if(dom[a]<0)dom[k]=dom[b];else if(dom[b]<0)dom[k]=dom[a];
+    else{const aw=wins(a,b),wn=aw?a:b,ls=aw?b:a;ext[dom[ls]]=at[ls];dom[k]=dom[wn]}}
+  ext[dom[NN-1]]=at[NN-1];
+  for(let k=n;k<NN;k++){const el=ext[L[k-n]],er=ext[R[k-n]];if(!mi[k])ext[k]=Math.max(el,er);pers[k-n]=Math.min(el,er)}
+  return {pers,nmin};
+}
+
+/* ---------- LCA: Euler tour + sparse table (lca.cpp) ---------- */
+function makeLCA(T){
+  const {n,NN,root,L,R}=T,first=new Int32Array(NN),last=new Int32Array(NN),dep=new Int32Array(NN);
+  for(let k=root;k>=n;k--){dep[L[k-n]]=dep[k]+1;dep[R[k-n]]=dep[k]+1}
+  const eu=new Int32Array(2*NN-1),sv=new Int32Array(NN+1),ss=new Uint8Array(NN+1);let pos=0,sp=1;
+  sv[0]=root;first[root]=0;last[root]=0;eu[pos++]=root;
+  while(sp){const v=sv[sp-1],s=ss[sp-1];
+    if(v<n||s===2){sp--;if(sp){const p=sv[sp-1];last[p]=pos;eu[pos++]=p}continue}
+    ss[sp-1]=s+1;const c=s===0?L[v-n]:R[v-n];first[c]=pos;last[c]=pos;eu[pos++]=c;sv[sp]=c;ss[sp]=0;sp++}
+  const len=eu.length,K=31-Math.clz32(len)+1,tb=[eu];
+  for(let j=1;j<K;j++){const h=1<<(j-1),ln=len-(1<<j)+1,pr=tb[j-1],cu=new Int32Array(ln);
+    for(let i=0;i<ln;i++){const a=pr[i],b=pr[i+h];cu[i]=dep[a]<=dep[b]?a:b}tb.push(cu)}
+  const q=(u,v)=>{let l=first[u],r=first[v];if(l>r){const t=l;l=r;r=t}const j=31-Math.clz32(r-l+1),a=tb[j][l],b=tb[j][r-(1<<j)+1];return dep[a]<=dep[b]?a:b};
+  let bytes=12*NN;for(const t of tb)bytes+=4*t.length;
+  return {q,first,last,dep,len,levels:K,bytes};
+}
+function saliency(src,dst,T,lca){const s=new Float64Array(src.length);for(let e=0;e<s.length;e++)s[e]=T.alt[lca.q(src[e],dst[e])];return s}
+
+/* ---------- cortes da hierarquia (segmentation.cpp) ---------- */
+function cutK(T,k){
+  const {n,NN,par}=T;k=Math.min(n,Math.max(1,k));const lim=n+(n-k),rep=new Int32Array(NN);
+  for(let v=NN-1;v>=0;v--){const p=par[v];rep[v]=(p>=0&&p<lim)?rep[p]:v}
+  const lab=new Int32Array(n),cmp=new Int32Array(NN).fill(-1);let c=0;
+  for(let x=0;x<n;x++){const r=rep[x];if(cmp[r]<0)cmp[r]=c++;lab[x]=cmp[r]}
+  return {lab,count:c,k};
+}
+function kFromLambda(T,lam){let lo=T.n,hi=T.NN;while(lo<hi){const m=(lo+hi)>>1;if(T.alt[m]<lam)lo=m+1;else hi=m}return T.n-(lo-T.n)}
+function colorize(cut){
+  const {lab,count}=cut,{rgb,N}=st,sum=new Float64Array(3*count),cnt=new Int32Array(count),pal=new Uint8Array(3*count);
+  for(let x=0;x<N;x++){const r=lab[x];cnt[r]++;sum[3*r]+=rgb[4*x];sum[3*r+1]+=rgb[4*x+1];sum[3*r+2]+=rgb[4*x+2]}
+  for(let r=0;r<count;r++){for(let c=0;c<3;c++)sum[3*r+c]/=cnt[r];
+    let h=(r+1)*2654435761>>>0;for(let c=0;c<3;c++){h^=h>>>15;h=Math.imul(h,2246822519)>>>0;pal[3*r+c]=40+h%216}}
+  cut.mean=sum;cut.pal=pal;return cut;
+}
+
+/* ---------- pipeline completo (main.cpp) ---------- */
+function run(){
+  if(!st.N)return;stopAnim();
+  const p=prm(),t=[],tm=(name,fn)=>{const a=performance.now(),r=fn();t.push([name,performance.now()-a]);return r};
+  const {W,H}=st;
+  const F=tm('Pré-processamento',()=>features(p));
+  const G=tm('Grafo G=(V,E,w)',()=>buildGraph(F,W,H,p.adj,!p.gray&&p.metric==='linf'));
+  const S=tm('Ordenação',()=>sortIdx(G.w));
+  const T0=tm('Kruskal + Union-Find',()=>bpt(G.n,G.src,G.dst,G.w,S.o));
+  let T=T0,nmin=0;
+  if(p.attr!=='none'){
+    const ex=tm('Atributo + extinção',()=>extinction(T0,attribute(T0,p.attr),minima(T0)));nmin=ex.nmin;
+    T=tm('QFZ(MST, persistência)',()=>{const ms=new Int32Array(G.n-1),md=new Int32Array(G.n-1);
+      for(let k=0;k<G.n-1;k++){ms[k]=G.src[T0.mst[k]];md[k]=G.dst[T0.mst[k]]}
+      return bpt(G.n,ms,md,ex.pers,sortIdx(ex.pers).o)});
+  }
+  const lca=tm('LCA (Euler + sparse table)',()=>makeLCA(T));
+  const sal=tm('Mapa de saliência',()=>saliency(G.src,G.dst,T,lca));
+  const area=attribute(T,'area'),rep=new Int32Array(T.NN);
+  for(let k=0;k<T.NN;k++)rep[k]=k<T.n?k:rep[T.L[k-T.n]];
+  const pm=new Float64Array(G.n);for(let e=0;e<G.m;e++){const w=G.w[e];if(w>pm[G.src[e]])pm[G.src[e]]=w;if(w>pm[G.dst[e]])pm[G.dst[e]]=w}
+  const smp=Array.from(pm.filter((_,i)=>i%5===0)).sort((a,b)=>a-b);
+  st.R={p,G,S,T0,T,lca,sal,nmin,area,rep,times:t,mstW:T0.alt.subarray(T0.n).reduce((a,b)=>a+b,0),qfz:qfzRegions(T0),pm,pmTop:Math.max(1e-9,smp[Math.floor(smp.length*.99)]||1)};
+  if(st.pick.length===2)st.pnode=lca.q(st.pick[0],st.pick[1]);
+  $('attrhelp').textContent=HELP[p.attr];$('lamunit').textContent=UNIT[p.attr];
+  $('ver').innerHTML='';
+  setK(st.k,true);stats();
+}
+
+function setK(k,force){
+  const R=st.R;if(!R)return;k=Math.min(st.N,Math.max(1,Math.round(k)));
+  if(!force&&st.cut&&st.cut.k===k)return;
+  st.k=k;st.cut=colorize(cutK(R.T,k));
+  $('k').value=Math.round(1000*Math.log(k)/Math.log(st.N));
+  $('kbig').innerHTML=`${st.cut.count.toLocaleString('pt-BR')} <small>${st.cut.count===1?'região':'regiões'}</small>`;
+  const T=R.T,n=T.n,lim=n+(n-k),below=lim>n?T.alt[lim-1]:null,above=lim<T.NN?T.alt[lim]:null,u=UNIT[R.p.attr];
+  let s=`${fmt(n-k)} de ${fmt(n-1)} fusões já feitas. `;
+  if(above===null)s+='Todas as fusões foram feitas: a imagem inteira é uma região.';
+  else if(below===null)s+=`Nenhuma fusão ainda: cada pixel é uma região. A primeira acontece no nível ${fmt(above)}.`;
+  else if(below===above)s+=`O corte cai no meio de um empate no nível ${fmt(above)} ${u}.`;
+  else s+=`É a partição de qualquer nível λ acima de ${fmt(below)} e até ${fmt(above)} ${u}.`;
+  $('lvl').textContent=s;
+  if(above!==null&&document.activeElement!==$('lam'))$('lam').value=+above.toPrecision(6);
+  render();drawDendro();stats();showPick();
+}
+
+/* ---------- desenho da imagem ---------- */
+function render(){
+  const {W,H,N,rgb,R,cut}=st;if(!N||!R)return;const v=st.view;
+  if(v==='sal'){renderSal();drawOv();return}
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const img=cx.createImageData(W,H),d=img.data,{lab,mean,pal}=cut;
+  const pn=st.pnode,inA=new Uint8Array(N);
+  if(pn>=R.T.n){const {first,last}=R.lca,a=R.T.L[pn-R.T.n],b=R.T.R[pn-R.T.n];
+    for(let x=0;x<N;x++){const f=first[x];inA[x]=f>=first[a]&&f<=last[a]?1:f>=first[b]&&f<=last[b]?2:0}
+    if(!(first[st.pick[0]]>=first[a]&&first[st.pick[0]]<=last[a]))for(let x=0;x<N;x++)inA[x]=inA[x]===1?2:inA[x]===2?1:0}
+  for(let i=0;i<N;i++){let r=rgb[4*i],g=rgb[4*i+1],b=rgb[4*i+2];const L=lab[i];
+    if(v==='pesos'){r=g=b=255*Math.min(1,R.pm[i]/R.pmTop)}
+    else if(v==='seg'){r=mean[3*L];g=mean[3*L+1];b=mean[3*L+2]}
+    else if(v==='rot'){r=pal[3*L];g=pal[3*L+1];b=pal[3*L+2]}
+    else if(v==='contorno'){const x=i%W;if((x+1<W&&lab[i+1]!==L)||(x>0&&lab[i-1]!==L)||(i+W<N&&lab[i+W]!==L)||(i>=W&&lab[i-W]!==L)){r=255;g=221;b=0}}
+    if(pn>=R.T.n){const q=inA[i];if(q===1){r=r*.45+255*.55;g=g*.45+79*.55;b=b*.45}else if(q===2){r=r*.45+37*.55;g=g*.45+99*.55;b=b*.45+235*.55}else{r*=.3;g*=.3;b*=.3}}
+    d[4*i]=r;d[4*i+1]=g;d[4*i+2]=b;d[4*i+3]=255}
+  cx.putImageData(img,0,0);drawOv();
+}
+function renderSal(){
+  const {W,H,R}=st,{G,sal}=R,KW=2*W-1,KH=2*H-1,k=new Float64Array(KW*KH);
+  for(let e=0;e<G.m;e++){const s=G.src[e],t=G.dst[e],x1=s%W,y1=(s-x1)/W,x2=t%W,y2=(t-x2)/W;
+    if(y1===y2)k[2*y1*KW+2*x1+1]=sal[e];else if(x1===x2)k[(2*y1+1)*KW+2*x1]=sal[e];
+    else{const i=(2*y1+1)*KW+2*Math.min(x1,x2)+1;k[i]=Math.max(k[i],sal[e])}}
+  for(let y=1;y<KH;y+=2)for(let x=1;x<KW;x+=2){const i=y*KW+x;k[i]=Math.max(k[i],k[i-KW],k[i+KW],k[i-1],k[i+1])}
+  let mx=0;for(const v of k)if(v>mx)mx=v;mx=mx||1;
+  if(cv.width!==KW||cv.height!==KH){cv.width=KW;cv.height=KH}
+  const img=cx.createImageData(KW,KH),d=img.data;
+  for(let i=0;i<k.length;i++){const v=255*Math.pow(k[i]/mx,.4);d[4*i]=v;d[4*i+1]=v*.95;d[4*i+2]=v*.88;d[4*i+3]=255}
+  cx.putImageData(img,0,0);
+}
+function drawOv(){
+  const {W,H,N}=st;if(!N)return;
+  const dpr=window.devicePixelRatio||1,cw=cv.clientWidth,ch=cv.clientHeight;
+  ov.width=Math.round(cw*dpr);ov.height=Math.round(ch*dpr);ov.style.width=cw+'px';ov.style.height=ch+'px';
+  ox.clearRect(0,0,ov.width,ov.height);
+  const sx=ov.width/W,sy=ov.height/H;
+  st.pick.forEach((p,i)=>{const x=p%W,y=(p-x)/W,cxp=(x+.5)*sx,cyp=(y+.5)*sy,r=Math.max(7,sx*.9);
+    ox.lineWidth=3*dpr;ox.strokeStyle='#fff';ox.fillStyle=i?'#2563eb':'#ff4f00';
+    ox.beginPath();ox.arc(cxp,cyp,r,0,7);ox.fill();ox.stroke();
+    ox.fillStyle='#fff';ox.font=`600 ${Math.round(11*dpr)}px Geist,system-ui,sans-serif`;ox.textAlign='center';ox.textBaseline='middle';ox.fillText(i?'B':'A',cxp,cyp+.5)});
+}
+function layout(){
+  if(!st.N)return;
+  const aw=stage.clientWidth-20,ah=Math.max(200,Math.min(window.innerHeight*.46,520));
+  const s=Math.min(aw/st.W,ah/st.H);cv.style.width=Math.floor(st.W*s)+'px';cv.style.height=Math.floor(st.H*s)+'px';drawOv();
+}
+const roStage=new ResizeObserver(layout);roStage.observe(stage);
+
+/* ---------- a árvore (dendrograma das últimas fusões) ---------- */
+const DM={l:56,r:14,t:16,b:30};let dScale=null;
+function drawDendro(){
+  const R=st.R;if(!R){dsvg.innerHTML='';return}
+  const T=R.T,{n,NN,root,L,R:Rc,alt}=T,W=dsvg.clientWidth,H=dsvg.clientHeight;if(!W)return;
+  const K=Math.min(W<520?24:44,n-1),top=root-K+1,leaves=[],stack=[root];
+  while(stack.length){const v=stack.pop();if(v<top){leaves.push(v);continue}stack.push(Rc[v-n],L[v-n])}
+  const X=new Map(),Y=new Map(),bot=H-DM.b,lo=Math.log1p(Math.max(0,alt[top])),hi=Math.log1p(alt[root]),span=hi-lo||1;
+  const y=a=>bot-10-(Math.log1p(Math.max(0,a))-lo)/span*(bot-10-DM.t);
+  dScale={y,inv:py=>Math.expm1(lo+(bot-10-py)/(bot-10-DM.t)*span),bot};
+  const step=(W-DM.l-DM.r)/leaves.length;
+  leaves.forEach((v,i)=>{X.set(v,DM.l+(i+.5)*step);Y.set(v,bot)});
+  const lim=n+(n-st.k);let h='';
+  for(let k=top;k<=root;k++){const a=L[k-n],b=Rc[k-n],xa=X.get(a),xb=X.get(b),yk=y(alt[k]);X.set(k,(xa+xb)/2);Y.set(k,yk);
+    const col=k<lim?'var(--ink)':'var(--line)',sw=k<lim?2.2:1.6;
+    h+=`<path d="M${xa} ${Y.get(a)}V${yk}H${xb}V${Y.get(b)}" fill="none" stroke="${col}" stroke-width="${sw}"/>`}
+  const {lab,mean}=st.cut,sz=Math.min(16,step-2);
+  for(const v of leaves){const c=lab[R.rep[v]];h+=`<rect x="${X.get(v)-sz/2}" y="${bot}" width="${sz}" height="${sz}" rx="3" fill="rgb(${mean[3*c]|0},${mean[3*c+1]|0},${mean[3*c+2]|0})" stroke="var(--line)"/>`}
+  const tick=[alt[top],Math.expm1((lo+hi)/2),alt[root]];
+  for(const a of tick)h+=`<text x="${DM.l-8}" y="${y(a)+4}" text-anchor="end">${fmt(+a.toPrecision(3))}</text>`;
+  if(st.pnode>=top){const xp=X.get(st.pnode),yp=Y.get(st.pnode);h+=`<circle cx="${xp}" cy="${yp}" r="6" fill="#ff4f00" stroke="var(--card)" stroke-width="2"/><text x="${xp+9}" y="${yp-6}">LCA(A,B)</text>`}
+  let cy;
+  if(lim-1>=top&&lim<=root)cy=(y(alt[lim-1])+y(alt[lim]))/2;else if(lim>root)cy=DM.t-6;else cy=bot-4;
+  h+=`<line x1="${DM.l-4}" x2="${W-DM.r}" y1="${cy}" y2="${cy}" stroke="#ff4f00" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+  const lbl=lim-1<top?'corte abaixo das últimas '+K+' fusões':'corte';
+  h+=`<text x="${W-DM.r}" y="${cy-8}" text-anchor="end" style="fill:var(--accInk);font-weight:600">${lbl}</text>`;
+  dsvg.innerHTML=h;
+}
+const roDendro=new ResizeObserver(drawDendro);roDendro.observe($('dendro'));
+let dDrag=false;
+function dendroAt(e){if(!dScale||!st.R)return;const r=dsvg.getBoundingClientRect(),py=Math.min(dScale.bot-10,Math.max(DM.t,e.clientY-r.top));stopAnim();setK(kFromLambda(st.R.T,dScale.inv(py)))}
+$('dendro').addEventListener('pointerdown',e=>{dDrag=true;$('dendro').setPointerCapture(e.pointerId);dendroAt(e)});
+$('dendro').addEventListener('pointermove',e=>{if(dDrag)dendroAt(e)});
+$('dendro').addEventListener('pointerup',()=>{dDrag=false});
+
+/* ---------- painel de resultado ---------- */
+function stats(){
+  const R=st.R;if(!R)return;const {G,S,lca}=R;
+  let h=`<dt>Imagem</dt><dd>${st.W} × ${st.H} px</dd>`+
+   `<dt>Grafo</dt><dd>${fmt(G.n)} vértices, ${fmt(G.m)} arestas</dd>`+
+   `<dt>Ordenação</dt><dd>${S.counting?'counting sort (pesos inteiros)':'sort comparativo (pesos reais)'}</dd>`+
+   `<dt>MST</dt><dd>${fmt(G.n-1)} arestas, peso total ${fmt(+R.mstW.toFixed(1))}</dd>`+
+   `<dt>Zonas quase-planas</dt><dd>${fmt(R.qfz)} regiões distintas na hierarquia</dd>`;
+  if(R.p.attr!=='none')h+=`<dt>Mínimos</dt><dd>${fmt(R.nmin)} mínimos regionais</dd>`;
+  h+=`<dt>LCA</dt><dd>tour de ${fmt(lca.len)} posições, ${lca.levels} níveis, ${(lca.bytes/1048576).toFixed(1)} MB</dd>`;
+  $('stats').innerHTML=h;
+  const mx=Math.max(...R.times.map(t=>t[1]),.001);
+  $('times').innerHTML=R.times.map(([n,ms])=>`<div class="bar"><span>${n}</span><i><b style="width:${(100*ms/mx).toFixed(1)}%"></b></i><em>${ms.toFixed(1)} ms</em></div>`).join('')+
+   `<div class="bar"><strong>Total</strong><span></span><em><strong>${R.times.reduce((a,t)=>a+t[1],0).toFixed(1)} ms</strong></em></div>`;
+}
+
+/* ---------- consulta de LCA por clique ---------- */
+function showPick(){
+  const R=st.R,el=$('pickout');
+  if(!st.pick.length){el.innerHTML='';return}
+  if(st.pick.length===1){el.innerHTML='<b class="a">A</b> escolhido. Agora clique em outro pixel para <b class="b">B</b>.';return}
+  const [a,b]=st.pick;
+  if(a===b){el.textContent='A e B são o mesmo pixel: o LCA é o próprio pixel.';return}
+  const T=R.T,v=st.pnode,u=UNIT[R.p.attr],ca=T.L[v-T.n],cb=T.R[v-T.n];
+  const inLeft=R.lca.first[a]>=R.lca.first[ca]&&R.lca.first[a]<=R.lca.last[ca],sa=R.area[inLeft?ca:cb],sb=R.area[inLeft?cb:ca];
+  el.innerHTML=`<b class="a">A</b> e <b class="b">B</b> entram na mesma região no nível <b>${fmt(T.alt[v])}</b> ${u}. `+
+   `Logo antes dessa fusão, A estava numa região de ${fmt(sa)} pixels (laranja) e B numa de ${fmt(sb)} pixels (azul). `+
+   (st.cut.lab[a]===st.cut.lab[b]?'No corte atual eles estão juntos.':'No corte atual eles estão separados: suba o corte acima desse nível para juntá-los.');
+}
+
+/* ---------- verificação V1 a V6 (verify.cpp) ---------- */
+function verifyAll(){
+  const R=st.R,{G,T0,T,lca,sal}=R,n=G.n,out=[];
+  let bad=0,s=12345;const rnd=()=>(s=s*16807%2147483647)%T.NN;
+  const naive=(u,v)=>{while(lca.dep[u]>lca.dep[v])u=T.par[u];while(lca.dep[v]>lca.dep[u])v=T.par[v];while(u!==v){u=T.par[u];v=T.par[v]}return u};
+  for(let i=0;i<20000;i++){const u=rnd(),v=rnd();if(lca.q(u,v)!==naive(u,v))bad++}
+  out.push([bad===0,'V1 LCA em O(1) igual ao LCA ingênuo',`20.000 pares sorteados, ${bad} diferenças`]);
+  const l0=T0===T?lca:makeLCA(T0),psi=saliency(G.src,G.dst,T0,l0);
+  bad=0;for(let e=0;e<G.m;e++)if(psi[e]>G.w[e])bad++;
+  out.push([bad===0,'V2 Lema 5: a saliência nunca passa do peso',`${bad} arestas violam`]);
+  bad=0;for(let k=0;k<n-1;k++){const e=T0.mst[k];if(psi[e]!==G.w[e])bad++}
+  out.push([bad===0,'V3 Prop. 11: nas arestas da MST, saliência = peso',`${bad} arestas violam`]);
+  const ms=new Int32Array(n-1),md=new Int32Array(n-1),mw=new Float64Array(n-1);
+  for(let k=0;k<n-1;k++){const e=T0.mst[k];ms[k]=G.src[e];md[k]=G.dst[e];mw[k]=G.w[e]}
+  const tm=bpt(n,ms,md,mw,sortIdx(mw).o),sm=saliency(G.src,G.dst,tm,makeLCA(tm));
+  bad=0;for(let e=0;e<G.m;e++)if(sm[e]!==psi[e])bad++;
+  out.push([bad===0,'V4 Teorema 4: a MST gera a mesma hierarquia que o grafo todo',`${bad} arestas diferentes`]);
+  const ts=bpt(n,G.src,G.dst,sal,sortIdx(sal).o),s2=saliency(G.src,G.dst,ts,makeLCA(ts));
+  bad=0;for(let e=0;e<G.m;e++)if(s2[e]!==sal[e])bad++;
+  out.push([bad===0,'V5 Teorema 1: reconstruir pela saliência devolve a mesma hierarquia',`${bad} arestas diferentes`]);
+  if(R.p.attr!=='none'){const c=cutK(T,kFromLambda(T,Number.MIN_VALUE)).count;
+    out.push([c===R.nmin,'V6 Watershed: no nível 0⁺ há uma região por mínimo',`${fmt(c)} regiões, ${fmt(R.nmin)} mínimos`])}
+  return out;
+}
+
+/* ---------- animação das fusões ---------- */
+function stopAnim(){if(st.raf)cancelAnimationFrame(st.raf);st.raf=0;$('meterb').style.width='0';$('play').textContent='Ver o Kruskal juntar as regiões'}
+function play(){
+  if(!st.R)return;if(st.raf){stopAnim();return}
+  setView('rot');const goal=st.k,N=st.N,F=150;let i=0;$('play').textContent='Parar';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=()=>{i=reduce?F:i+1;const k=Math.round(Math.exp(Math.log(N)*(1-i/F)+Math.log(goal)*(i/F)));
+    setK(k);$('meterb').style.width=(100*i/F)+'%';
+    $('animtxt').textContent=`${fmt(N-k)} fusões feitas · ${fmt(st.cut.count)} regiões`;
+    if(i<F)st.raf=requestAnimationFrame(tick);else{st.raf=0;$('play').textContent='Ver o Kruskal juntar as regiões'}};
+  st.raf=requestAnimationFrame(tick);
+}
+
+function setView(v){
+  st.view=v;for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.v===v);
+  $('cap').textContent=CAP[v];render();
+}
+
+/* ---------- imagens de exemplo ---------- */
+function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
+function gn(R){const u=R()||1e-9,v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function synth(W,H,fn){const c=document.createElement('canvas');c.width=W;c.height=H;const o=c.getContext('2d'),im=o.createImageData(W,H),R=rng(7);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=fn(x,y,R),i=4*(y*W+x);im.data[i]=v[0];im.data[i+1]=v[1];im.data[i+2]=v[2];im.data[i+3]=255}
+  o.putImageData(im,0,0);return c}
+function exFormas(){
+  const sp=[[30,25],[100,20],[175,30],[150,118],[25,115],[95,122]];
+  setImage(synth(200,140,(x,y,R)=>{const n=5*gn(R);let c=[70+40*x/200,105+30*y/140,150];
+    if((x-60)**2+(y-72)**2<34**2)c=[205,125,65];
+    if(Math.abs(x-145)<30&&Math.abs(y-70)<28)c=[95,165,95];
+    for(const [a,b] of sp)if((x-a)**2+(y-b)**2<9)c=[18,18,22];
+    return [c[0]+n,c[1]+n,c[2]+n]}));
+  $('modo').value='cor';$('attr').value='area';st.k=4;st.view='seg';run();setView('seg');
+}
+function exDisco(){
+  setImage(synth(180,130,(x,y,R)=>{const n=6*gn(R);return (x-90)**2+(y-65)**2<42**2?[200+n,60+n,60+n]:[45+n,146+n,45+n]}));
+  $('attr').value='area';st.k=2;run();setView('contorno');
+  $('cap').textContent='Disco vermelho sobre fundo verde com quase o mesmo brilho. Troque "Pixels" para tons de cinza e veja a borda sumir: no cinza, as duas cores viram o mesmo tom.';
+}
+
+/* ---------- eventos ---------- */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+document.querySelector('.steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  setView(b.dataset.v);stage.scrollIntoView({behavior:'smooth',block:'center'});if(b.dataset.play)play()});
+$('k').addEventListener('input',e=>{stopAnim();setK(Math.exp(Math.log(st.N)*(+e.target.value)/1000))});
+$('lamgo').addEventListener('click',()=>{const v=parseFloat($('lam').value);if(!st.R||!isFinite(v))return;stopAnim();setK(kFromLambda(st.R.T,v))});
+$('lam').addEventListener('keydown',e=>{if(e.key==='Enter')$('lamgo').click()});
+for(const id of ['modo','metric','adj','attr'])$(id).addEventListener('change',()=>{if(id==='attr')st.k=Math.min(st.k,st.N);run()});
+$('sigma').addEventListener('input',e=>{$('sigmao').textContent=(+e.target.value).toFixed(1)});
+$('sigma').addEventListener('change',run);
+$('play').addEventListener('click',play);
+$('ex1').addEventListener('click',exFormas);
+$('ex2').addEventListener('click',exDisco);
+$('verify').addEventListener('click',()=>{if(!st.R)return;const t=performance.now(),r=verifyAll(),ms=performance.now()-t;
+  $('ver').innerHTML=r.map(([ok,n,d])=>`<li><span class="${ok?'ok':'bad'}">${ok?'OK':'falhou'}</span><span><b>${n}</b><br>${d}</span></li>`).join('')+`<li><span></span><span class="msf" style="margin:0">${ms.toFixed(0)} ms</span></li>`});
+$('unpick').addEventListener('click',()=>{st.pick=[];st.pnode=-1;showPick();render();drawDendro()});
+pic.addEventListener('pointerdown',e=>{
+  if(!st.R)return;const r=cv.getBoundingClientRect();
+  const x=Math.min(st.W-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*st.W))),y=Math.min(st.H-1,Math.max(0,Math.floor((e.clientY-r.top)/r.height*st.H)));
+  if(st.pick.length>=2)st.pick=[];st.pick.push(y*st.W+x);
+  st.pnode=st.pick.length===2&&st.pick[0]!==st.pick[1]?st.R.lca.q(st.pick[0],st.pick[1]):-1;
+  if(st.view==='sal'&&st.pick.length===2)setView('orig');
+  showPick();render();drawDendro()});
+async function openFile(f){
+  if(!f||!f.type.startsWith('image/'))return;
+  try{const bmp=await createImageBitmap(f);setImage(bmp);st.k=20;run();setView('seg');layout();
+    $('cap').textContent='Imagem carregada. Mova a escala para ver a segmentação em mais ou menos regiões, ou troque o critério da hierarquia.'}
+  catch(err){$('cap').textContent='Não consegui abrir essa imagem. Tente um arquivo PNG ou JPG.'}
+}
+$('file').addEventListener('change',e=>openFile(e.target.files[0]));
+stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')});
+stage.addEventListener('dragleave',()=>stage.classList.remove('over'));
+stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('over');openFile(e.dataTransfer.files[0])});
+
+exFormas();layout();
+}
+</script>
+</body>
+</html>

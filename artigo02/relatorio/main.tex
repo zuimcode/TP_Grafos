@@ -1,0 +1,90 @@
+\documentclass{sbc2023}
+
+\usepackage[brazil]{babel}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+% Evita que palavras longas e fórmulas inline ultrapassem a margem em colunas estreitas
+\setlength{\emergencystretch}{1.5em}
+
+% Numeração vinculada à seção 2 (remova ao integrar se o grupo usar numeração contínua)
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+
+% Espaçamento compacto para acomodar texto e figura em 1 página
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+
+\title{3\enspace Segmentação hierárquica com grafos: zonas quase-planas, MST e mapas de saliência}
+\author{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty} % oculta o cabeçalho/doi: na pré-visualização
+
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+
+% Define a seção atual como 2 para que subseções, equação e figura saiam como 2.x
+\setcounter{section}{3}
+
+\subsection{Método}
+\label{sec:cousty-metodo}
+
+% Na versão final integrada ao refs.bib do grupo, troque por \citet{Cousty2018}
+Cousty et al.~(2018) representam a imagem como um grafo $G=(V,E,w)$, em que cada pixel é um vértice, pixels vizinhos são ligados por arestas e o peso $w$ mede a diferença entre eles. Para um limiar $\lambda$, mantêm-se apenas as arestas com $w<\lambda$, e as componentes conexas resultantes formam uma partição. Como aumentar $\lambda$ apenas acrescenta arestas, as regiões só se fundem, e a sequência de partições forma a hierarquia das \emph{zonas quase-planas} (QFZ).
+
+O artigo demonstra que essa hierarquia pode ser armazenada sem perda de três formas equivalentes:
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Dendrograma:} representa diretamente a árvore de fusões entre regiões.
+    \item \textbf{Mapa de saliência:} atribui a cada aresta $\{x,y\}$ o menor nível em que $x$ e $y$ passam a integrar a mesma região (Teorema~1), constituindo o menor mapa de pesos que gera a hierarquia (Teorema~2).
+    \item \textbf{Árvores geradoras mínimas (MSTs):} correspondem exatamente aos menores subgrafos de $G$ que preservam as QFZ (Teorema~4).
+\end{itemize}
+
+\subsection{Implementação}
+\label{sec:cousty-impl}
+
+O programa \texttt{qfz\_seg}, escrito em \mbox{C++17}, segue o pipeline da Seção~8.1 do artigo em seis etapas:
+
+\begin{enumerate}[wide=0pt, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Construção do grafo:} a imagem PNG é convertida em um grafo de grade (vizinhança 4 ou 8) armazenado como lista de arestas nos vetores \texttt{src}, \texttt{dst} e \texttt{weight}, sem lista de adjacência. O peso de cada aresta $\{x,y\}$ é $|I(x)-I(y)|$ em tons de cinza e a distância euclidiana em RGB nas imagens coloridas.
+    \item \textbf{Ordenação das arestas:} utiliza-se \emph{counting sort} para pesos inteiros e \texttt{std::sort} nos demais casos.
+    \item \textbf{MST e árvore de fusões (BPTAO):} o algoritmo de Kruskal com \emph{union-find} (união por posto e \emph{path halving}) constrói simultaneamente a MST e a BPTAO, criando um nó de altitude igual ao peso para cada aresta aceita. Como os nós surgem em ordem crescente de altitude, a árvore é percorrida por laços simples, sem recursão.
+    \item \textbf{Atributos e divisor de águas (opcional):} calculam-se área, dinâmica ou volume, os valores de extinção dos mínimos e a persistência de cada aresta da MST, cuja QFZ corresponde ao divisor de águas hierárquico.
+    \item \textbf{Mapa de saliência:} é obtido por
+    \begin{equation*}
+        \medmuskip=2mu \thinmuskip=1.5mu
+        \Phi(\{x,y\}) = \operatorname{altitude}(\operatorname{LCA}(x,y)),
+    \end{equation*}
+    com o menor ancestral comum (LCA) respondido em $O(1)$ via percurso de Euler e \emph{sparse table}.
+    \item \textbf{Extração da segmentação:} obtida cortando a árvore em um limiar $\lambda$ ou em exatamente $k$ regiões.
+\end{enumerate}
+
+O custo total é $O(m\log m + n\log n)$ no caso geral, ou $O(m + K + n\log n)$ com \emph{counting sort}, sendo $n$ o número de pixels, $m$ o de arestas e $K$ a faixa de pesos. A opção \texttt{-{}-verify} valida, na própria imagem, o LCA, o Lema~5 e os Teoremas~1 e~4.
+
+\subsection{Experimentos e resultados}
+\label{sec:cousty-exp}
+
+Foram testadas imagens em tons de cinza e coloridas, variando vizinhança, modo de cor e atributo; todas as verificações automáticas passaram. Como mostra a Figura~\ref{fig:resultados}, ao subir na hierarquia, regiões de baixo contraste se fundem primeiro, enquanto objetos como o rosto, o capacete e o tripé permanecem separados até as escalas mais grossas.
+
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Tons de cinza e RGB:} em tons de cinza, regiões homogêneas se fundem cedo e bordas de alto contraste persistem até o topo. Em imagens coloridas, a distância RGB separa objetos de mesma luminância e cores distintas que se confundem em tons de cinza.
+    \item \textbf{Impacto do atributo:} com área, manchas pequenas desaparecem cedo mesmo quando contrastadas; com dinâmica, elas persistem. Sem atributo, as QFZ puras sofrem o \emph{efeito de encadeamento}, no qual um degradê suave une regiões bem diferentes.
+    \item \textbf{Desempenho:} em uma imagem RGB de $512 \times 512$, o pipeline completo leva cerca de 375~ms, sendo mais da metade gasta na gravação dos arquivos PNG de saída.
+\end{itemize}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\linewidth]{Imagem1.jpeg}
+    \caption{Resultados da implementação com extinção por área e vizinhança-4. Linha superior: imagem colorida (grafo em RGB); linha inferior: imagem em tons de cinza. Da esquerda para a direita: imagem de entrada, mapa de saliência $\Phi_G(H)$ (contraste ajustado para impressão; traços mais escuros indicam fronteiras que sobrevivem até níveis mais altos da hierarquia) e cortes da hierarquia com 50 e 10 regiões, cada região pintada com sua cor média. Imagens de teste da biblioteca scikit-image.}
+    \label{fig:resultados}
+\end{figure}
+
+\subsection{Grafos direcionados e MST}
+\label{sec:cousty-dir}
+
+O artigo pressupõe arestas não direcionadas. Em um grafo direcionado, a MST dá lugar à arborescência geradora mínima (algoritmo de Chu--Liu/Edmonds), e o algoritmo de Kruskal com \emph{union-find} deixa de valer, pois a união de conjuntos ignora o sentido dos arcos. Sob conexidade forte, nenhuma árvore preserva as regiões, invalidando o Teorema~4.
+
+\end{document}

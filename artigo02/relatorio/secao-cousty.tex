@@ -1,0 +1,21 @@
+% Seção do artigo (b) para o relatório do grupo.
+% No repositório, este arquivo fica em artigo02/relatorio/ junto com figura_resultados.png.
+% Precisa de \usepackage{amsmath} e \usepackage{graphicx} no preâmbulo.
+% Suba também o arquivo figura_resultados.png para a raiz do projeto no Overleaf.
+\section{Segmentação hierárquica com grafos: zonas quase-planas, MST e mapas de saliência}
+\label{sec:cousty}
+
+\textbf{Método.} Cousty et al.~\cite{Cousty2018} representam a imagem como um grafo $G=(V,E,w)$: cada pixel é um vértice, pixels vizinhos são ligados por arestas e o peso $w$ mede a diferença entre eles. Para um limiar $\lambda$, mantêm-se só as arestas com $w<\lambda$, e as componentes conexas resultantes formam uma partição. Como aumentar $\lambda$ apenas acrescenta arestas, as regiões só se fundem, e as partições formam uma hierarquia, a das \emph{zonas quase-planas} (QFZ). O artigo prova que ela pode ser guardada sem perda como dendrograma; como \emph{mapa de saliência}, que dá a cada aresta $\{x,y\}$ o nível em que $x$ e $y$ passam a estar na mesma região (Teoremas~1 e~2); e como árvore geradora mínima (MST), pois as MSTs são exatamente os menores subgrafos de $G$ que preservam as QFZ (Teorema~4).
+
+\textbf{Implementação.} O programa \texttt{qfz\_seg}, em C++17, segue o pipeline da Seção~8.1 do artigo. (1)~A imagem PNG vira um grafo de grade com vizinhança 4 ou 8, guardado como lista de arestas; o peso é $|I(p)-I(q)|$ em níveis de cinza e a distância euclidiana em RGB nas imagens coloridas. (2)~As arestas são ordenadas por \emph{counting sort} quando os pesos são inteiros e por \texttt{std::sort} caso contrário. (3)~O algoritmo de Kruskal com \emph{union-find} constrói a MST e, ao mesmo tempo, a árvore de fusões BPTAO: cada aresta aceita cria um nó cuja altitude é o seu peso. (4)~Opcionalmente, a extinção por área, dinâmica ou volume dá novos pesos às arestas da MST, cuja QFZ é o divisor de águas hierárquico. (5)~O mapa de saliência é $\Phi(\{x,y\})=\mathrm{altitude}(\mathrm{LCA}(x,y))$, com o menor ancestral comum (LCA) calculado em $O(1)$ por percurso de Euler e \emph{sparse table}. (6)~Cortar a árvore em um nível $\lambda$ ou em $k$ regiões dá a segmentação. O custo total é $O(m\log m+n\log n)$, sendo $n$ o número de pixels e $m$ o de arestas. A opção \texttt{--verify} confere na própria imagem o LCA, o Lema~5 e os Teoremas~1 e~4.
+
+\textbf{Experimentos e resultados.} A Figura~\ref{fig:cousty} mostra o resultado com extinção por área em uma imagem colorida e em outra em tons de cinza: regiões de baixo contraste se fundem primeiro, e o rosto, o capacete e o tripé continuam separados mesmo com 10 regiões. Em cor, a distância RGB separa objetos de mesma luminância, que se confundem em cinza. O atributo muda o que sobrevive: com área, manchas pequenas somem cedo mesmo se contrastadas; com dinâmica, persistem. Sem atributo, as QFZ puras sofrem encadeamento: um degradê suave une regiões diferentes. Todas as verificações passaram, e uma imagem RGB de $512\times512$ é processada em cerca de 0,33~s.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figura_resultados.png}
+\caption{Extinção por área, vizinhança-4: imagem de entrada, mapa de saliência (contraste ajustado para impressão; traço mais escuro = fronteira que sobrevive até mais alto) e corte com 10 regiões, pintadas com a cor média. Imagens de teste do scikit-image.}
+\label{fig:cousty}
+\end{figure}
+
+\textbf{Grafos direcionados.} O artigo supõe arestas não direcionadas. Num grafo direcionado, a MST vira uma arborescência geradora mínima (algoritmo de Chu--Liu/\allowbreak Edmonds), e o Kruskal com \emph{union-find} deixa de valer, pois unir conjuntos ignora o sentido dos arcos. Com conexidade forte, nenhuma árvore preserva as regiões, e o Teorema~4 deixa de valer.
