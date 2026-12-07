@@ -1,0 +1,319 @@
+\documentclass{sbc2023}%
+
+\usepackage{graphicx}
+%\usepackage[utf8]{inputenc}
+\usepackage[misc,geometry]{ifsym} 
+\usepackage{fontspec}
+\usepackage{fontawesome}
+\usepackage{academicons}
+\usepackage{color}
+\usepackage{hyperref} 
+\usepackage{aas_macros}
+\usepackage[bottom]{footmisc}
+\usepackage{supertabular}
+\usepackage{afterpage}
+\usepackage{url}
+\usepackage{pifont}
+\usepackage{multicol}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{enumitem}
+
+
+\setcitestyle{square}
+
+\definecolor{orcidlogo}{rgb}{0.37,0.48,0.13}
+\definecolor{unilogo}{rgb}{0.16, 0.26, 0.58}
+\definecolor{maillogo}{rgb}{0.58, 0.16, 0.26}
+\definecolor{darkblue}{rgb}{0.0,0.0,0.0}
+\hypersetup{colorlinks,breaklinks,
+            linkcolor=darkblue,urlcolor=darkblue,
+            anchorcolor=darkblue,citecolor=darkblue}
+%\hypersetup{colorlinks,citecolor=blue,linkcolor=blue,urlcolor=blue}
+
+%%%%%%% IMPORTANT: We disable hyperlinks by default with this line, to avoid the error "\pdfendlink ended up in different nesting level" while writing.
+%\hypersetup{draft}
+
+\jid{JBCS}
+\jtitle{Journal of the Brazilian Computer Society, 202X, XX:1, }
+\doi{10.5753/jbcs.202X.XXXXXX}
+\copyrightstatement{This work is licensed under a Creative Commons Attribution 4.0 International License}
+\jyear{202X}
+
+
+\title[Trabalho Prático Grafos]{Trabalho Prático Grafos}
+
+%THE ORCID IS MANDATORY FOR EACH AUTHOR IN JBCS
+
+\author[]{
+\affil{\textbf{Ane Madjarian Viana}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:madjarianviana@gmail.com}{~\textbf{\textit{madjarianviana@gmail.com}}}~]}
+
+\affil{\textbf{Bruno Mesquita Bicalho}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:brunobicalhodev@gmail.com}{~\textbf{\textit{brunobicalhodev@gmail.com}}}~]}
+
+\affil{\textbf{Camila Cardoso de Menezes}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:camilacarmenezes@gmail.com}{~\textbf{\textit{camilacarmenezes@gmail.com}}}~]}
+
+\affil{\textbf{Gabriel Lucas Santos Moura}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:gl81922@gmail.com}{~\textbf{\textit{gl81922@gmail.com}}}~]}
+
+\affil{\textbf{Guilherme Almeida Zuim}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:guilhermealmeidazuim@gmail.com}{~\textbf{\textit{guilhermealmeidazuim@gmail.com}}}~]}
+
+\affil{\textbf{Isabel Cristina Borges}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:isabelcrisborgess@gmail.com}{~\textbf{\textit{isabelcrisborgess@gmail.com}}}~]}
+
+\affil{\textbf{João Paulo de Deus Natividade Oliveira Saraiva}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:joaopaulodedeusnatividade@gmail.com}{~\textbf{\textit{joaopaulodedeusnatividade@gmail.com}}}~]}
+
+\affil{\textbf{Júlia Santos do Carmo}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:julia.santos.carmo11@gmail.com}{~\textbf{\textit{julia.santos.carmo11@gmail.com}}}~]}
+
+\affil{\textbf{Nayron Campos Soares}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:nayroncampossoares@gmail.com}{~\textbf{\textit{nayroncampossoares@gmail.com}}}~]}
+
+\affil{\textbf{Vitor Luis Lobo Barbosa}~\textcolor{blue}{\textup{\faEnvelopeO}}~~[~\textbf{Pontifícia Universidade Católica de Minas Gerais}~|\href{mailto:vitor.luis.lobo.barbosa54@gmail.com}{~\textbf{\textit{vitor.luis.lobo.barbosa54@gmail.com}}}~]}
+}
+
+\begin{document}
+\begin{frontmatter}
+\maketitle
+
+\begin{mail}
+Instituto de Ciências Exatas e Informática (ICEI),
+Pontifícia Universidade Católica de Minas Gerais (PUC Minas),
+Av. Dom José Gaspar, 500, Coração Eucarístico,
+Belo Horizonte, MG, 30535-901, Brazil.
+\end{mail}
+
+\begin{abstract}
+\textbf{Abstract.~}
+This paper studies three graph-based image segmentation methods, all implemented in C++17: Felzenszwalb and Huttenlocher's MST-based segmentation, Cousty et al.'s hierarchies of quasi-flat zones, and the Image Foresting Transform (IFT). We compare their graph models and cutting criteria, test them on grayscale and color images, and relate them to minimum spanning trees and network flows.
+\end{abstract}
+
+\begin{keywords}
+Image Segmentation, Graph Theory, Minimum Spanning Tree, Image Foresting Transform, Graph-Based Algorithms
+\end{keywords}
+
+%\begin{license}
+%Published under the Creative Commons Attribution 4.0 International Public License (CC BY 4.0)
+%\end{license}
+
+\end{frontmatter}
+
+\section{Introdução}
+\label{sec:intro}
+
+Este trabalho estuda a segmentação de imagens por grafos com três métodos implementados em C++: Felzenszwalb e Huttenlocher~\cite{Felzenszwalb2004} (AGM), Cousty et al.~\cite{Cousty2018} (hierarquias e saliência) e a IFT~\cite{Falcao2004} (caminhos mínimos). Também discutimos como eles se relacionam entre si, com a AGM e com fluxo em rede, e o caso de grafos direcionados.
+
+Após a leitura dos três artigos por todos e uma reunião inicial, a equipe se dividiu em um subgrupo por artigo. Cada subgrupo implementou o seu método, validou-o em 10 imagens escolhidas aleatoriamente e depois o ensinou aos demais, com ferramentas interativas e testes ao vivo. \textbf{Artigo 1:} Nayron Soares (implementação), João Paulo Saraiva (experimentos) e Júlia Carmo (análise e texto). \textbf{Artigo 2:} Vitor Luis e Gabriel Lucas (implementação e revisão); Bruno Bicalho e Guilherme Zuim (testes, visualizações e texto). \textbf{Artigo 3:} Ane Madjarian, Camila Menezes e Isabel Borges (implementação e testes); Ane (texto), Camila (página interativa e slides) e Isabel (relação com AGM e fluxo em rede).
+
+
+
+ 
+\section{Segmentação eficiente baseada em grafos: predicado de comparação entre regiões e MST}
+
+
+\subsection{Método}
+\label{sec:felz-metodo}
+
+\citet{Felzenszwalb2004} representam a imagem como um grafo não direcionado $G=(V,E,w)$, em que cada pixel é um vértice, pixels vizinhos são ligados por arestas e o peso $w$ mede a diferença entre eles. Para decidir se duas regiões devem ficar separadas, o artigo compara a variação \emph{dentro} de cada região com a diferença \emph{entre} elas:
+\begin{equation}
+    \begin{aligned}
+    \operatorname{Int}(C)&=\max_{e\in\operatorname{MST}(C,E)} w(e),\\
+    \operatorname{Dif}(C_1,C_2)&=\min_{\substack{v_i\in C_1,\,v_j\in C_2\\(v_i,v_j)\in E}} w((v_i,v_j)).
+    \end{aligned}
+    \label{eq:felz-int-dif}
+\end{equation}
+As regiões ficam separadas quando $\operatorname{Dif}(C_1,C_2)>\operatorname{MInt}(C_1,C_2)=\min\big(\operatorname{Int}(C_1)+\tau(C_1),\,\operatorname{Int}(C_2)+\tau(C_2)\big)$, com $\tau(C)=k/|C|$. O parâmetro $k$ controla a escala (quanto maior, maiores as regiões), mas não define um tamanho mínimo. Como se adapta a cada região, o método mantém detalhes em áreas uniformes e os ignora em áreas com muita textura.
+
+O algoritmo lembra o de Kruskal: as arestas são percorridas da mais leve para a mais pesada, e duas regiões se fundem quando o peso da aresta não passa de $\operatorname{MInt}$. Mesmo decidindo localmente, há garantias globais:
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Fusões pela MST:} as arestas usadas nas fusões são exatamente as que formariam a MST de cada região (Lema~1).
+    \item \textbf{Nem fina nem grossa demais:} toda fronteira entre regiões vizinhas tem justificativa (Teorema~1), e nenhuma divisão mais fina do resultado mantém essa propriedade (Teorema~2).
+    \item \textbf{Independência da ordenação:} a ordem em que arestas de mesmo peso são visitadas não muda o resultado (Teorema~3).
+    \item \textbf{Limite do critério:} se o mínimo em $\operatorname{Dif}$ for trocado por um quantil, como a mediana, o problema se torna NP-difícil (Teorema~4).
+\end{itemize}
+
+\subsection{Implementação}
+\label{sec:felz-impl}
+
+O programa \texttt{segmentacao}, escrito em \mbox{C++17}, usa o OpenCV apenas para ler, suavizar e gravar as imagens e segue as Seções~4 e~5 do artigo em seis etapas:
+
+\begin{enumerate}[wide=0pt, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Suavização:} um filtro gaussiano com $\sigma=0{,}8$ reduz ruídos de digitalização ($\sigma=0$ desliga a etapa).
+    \item \textbf{Construção do grafo:} a imagem vira um grafo de grade (vizinhança 4 ou 8). O peso é $|I(x)-I(y)|$ em tons de cinza e a distância euclidiana em RGB nas imagens coloridas. Diferente do artigo, que segmenta cada canal separadamente, o grafo colorido é processado de uma vez.
+    \item \textbf{Ordenação das arestas:} usa-se \texttt{std::sort}, do menor para o maior peso.
+    \item \textbf{Fusão das regiões:} um \emph{union-find} guarda o tamanho e o $\operatorname{Int}$ de cada região. Pelo Lema~1, o novo $\operatorname{Int}$ é o peso da aresta usada na fusão, e cada teste custa $O(1)$.
+    \item \textbf{Pós-processamento (opcional):} regiões com menos de \texttt{min\_size} pixels (padrão~20) são unidas à vizinha, o que reduz as regiões estreitas de fronteira apontadas na Seção~5 do artigo.
+    \item \textbf{Saída:} cada região recebe uma cor artificial, e o programa mostra segmentos e tempo.
+\end{enumerate}
+
+O custo total é $O(m\log m)$, dominado pela ordenação das $m$ arestas, ou $O(n\log n)$ para $n$ pixels, já que $m=O(n)$.
+
+\subsection{Experimentos e resultados}
+\label{sec:felz-exp}
+
+A mesma imagem de $338 \times 511$ pixels foi segmentada em tons de cinza e em cores, mudando um parâmetro por vez a partir da base ($k=300$, \texttt{min\_size}$\,=20$, vizinhança-8 e $\sigma=0{,}8$). Como mostra a Figura~\ref{fig:felz-resultados}, aumentar $k$ deixa a segmentação mais grossa, mas a linha do horizonte, de alto contraste, continua separada em todos os casos.
+
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Impacto de $k$:} com $k=100$, 300, 600 e 1000, os segmentos caem de 1.269 para 504, 299 e 229 em cinza e de 596 para 290, 212 e 162 em cores. O gramado vira variação interna, e as nuvens se fundem ao céu com $k$ alto.
+    \item \textbf{Tons de cinza e RGB:} o modo colorido gera menos segmentos (290 contra 504), pois a distância em RGB tem outra escala.
+    \item \textbf{Demais parâmetros:} em cinza, \texttt{min\_size}$\,=1$, 20 e 100 gera 1.881, 504 e 294 segmentos, basicamente removendo fragmentos. Sem suavização, os segmentos sobem 13,9\% em cinza e 22,4\% em cores. Com vizinhança-4, o grafo tem metade das arestas e cerca de 10\% mais segmentos.
+    \item \textbf{Desempenho:} na maioria das configurações o pipeline leva entre 34 e 47~ms, sem depender de $k$, e o modo colorido é cerca de 16\% mais lento. Os tempos com \texttt{min\_size}$\,=1$ e com vizinhança-4 fogem dessa faixa e são pouco confiáveis, pois cada configuração foi executada uma única vez.
+\end{itemize}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\linewidth]{Imagem_felz.jpeg}
+    \caption{Entrada e segmentações em RGB com $k=100$, 300 e 1000.}
+    \label{fig:felz-resultados}
+\end{figure}
+
+\subsection{Grafos direcionados e MST}
+\label{sec:felz-dir}
+
+O artigo supõe arestas não direcionadas. Num grafo direcionado, a MST vira a arborescência geradora mínima, calculada por Chu--Liu/Edmonds a partir de uma raiz. O Kruskal com \emph{union-find} deixa de servir, pois une regiões sem olhar o sentido das arestas, e as provas do Lema~1 e dos Teoremas~1 a~3 perdem a validade.
+
+\section{Segmentação hierárquica com grafos: zonas quase-planas, MST e mapas de saliência}
+
+\subsection{Método}
+\label{sec:cousty-metodo}
+Cousty et al.~(2018) representam a imagem como um grafo $G=(V,E,w)$, em que cada pixel é um vértice, pixels vizinhos são ligados por arestas e o peso $w$ mede a diferença entre eles. Para um limiar $\lambda$, mantêm-se apenas as arestas com $w<\lambda$, e as componentes conexas resultantes formam uma partição. Como aumentar $\lambda$ apenas acrescenta arestas, as regiões só se fundem, e a sequência de partições forma a hierarquia das \emph{zonas quase-planas} (QFZ).
+
+O artigo demonstra que essa hierarquia pode ser armazenada sem perda de três formas equivalentes:
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Dendrograma:} representa diretamente a árvore de fusões entre regiões.
+    \item \textbf{Mapa de saliência:} atribui a cada aresta $\{x,y\}$ o menor nível em que $x$ e $y$ passam a integrar a mesma região (Teorema~1), constituindo o menor mapa de pesos que gera a hierarquia (Teorema~2).
+    \item \textbf{Árvores geradoras mínimas (MSTs):} correspondem exatamente aos menores subgrafos de $G$ que preservam as QFZ (Teorema~4).
+\end{itemize}
+
+\subsection{Implementação}
+\label{sec:cousty-impl}
+
+O programa \texttt{qfz\_seg}, escrito em \mbox{C++17}, segue o pipeline da Seção~8.1 do artigo em seis etapas:
+
+\begin{enumerate}[wide=0pt, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Construção do grafo:} a imagem PNG é convertida em um grafo de grade (vizinhança 4 ou 8) armazenado como lista de arestas nos vetores \texttt{src}, \texttt{dst} e \texttt{weight}, sem lista de adjacência. O peso de cada aresta $\{x,y\}$ é $|I(x)-I(y)|$ em tons de cinza e a distância euclidiana em RGB nas imagens coloridas.
+    \item \textbf{Ordenação das arestas:} utiliza-se \emph{counting sort} para pesos inteiros e \texttt{std::sort} nos demais casos.
+    \item \textbf{MST e árvore de fusões (BPTAO):} o algoritmo de Kruskal com \emph{union-find} (união por posto e \emph{path halving}) constrói simultaneamente a MST e a BPTAO, criando um nó de altitude igual ao peso para cada aresta aceita. Como os nós surgem em ordem crescente de altitude, a árvore é percorrida por laços simples, sem recursão.
+    \item \textbf{Atributos e divisor de águas (opcional):} calculam-se área, dinâmica ou volume, os valores de extinção dos mínimos e a persistência de cada aresta da MST, cuja QFZ corresponde ao divisor de águas hierárquico.
+    \item \textbf{Mapa de saliência:} é obtido por
+    \begin{equation*}
+        \medmuskip=2mu \thinmuskip=1.5mu
+        \Phi(\{x,y\}) = \operatorname{altitude}(\operatorname{LCA}(x,y)),
+    \end{equation*}
+    com o menor ancestral comum (LCA) respondido em $O(1)$ via percurso de Euler e \emph{sparse table}.
+    \item \textbf{Extração da segmentação:} obtida cortando a árvore em um limiar $\lambda$ ou em exatamente $k$ regiões.
+\end{enumerate}
+
+O custo total é $O(m\log m + n\log n)$ no caso geral, ou $O(m + K + n\log n)$ com \emph{counting sort}, sendo $n$ o número de pixels, $m$ o de arestas e $K$ a faixa de pesos. A opção \texttt{-{}-verify} valida, na própria imagem, o LCA, o Lema~5 e os Teoremas~1 e~4.
+
+\subsection{Experimentos e resultados}
+\label{sec:cousty-exp}
+
+Foram testadas imagens em tons de cinza e coloridas, variando vizinhança, modo de cor e atributo; todas as verificações automáticas passaram. Como mostra a Figura~\ref{fig:resultados}, ao subir na hierarquia, regiões de baixo contraste se fundem primeiro, enquanto objetos como o rosto, o capacete e o tripé permanecem separados até as escalas mais grossas.
+
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Tons de cinza e RGB:} em tons de cinza, regiões homogêneas se fundem cedo e bordas de alto contraste persistem até o topo. Em imagens coloridas, a distância RGB separa objetos de mesma luminância e cores distintas que se confundem em tons de cinza.
+    \item \textbf{Impacto do atributo:} com área, manchas pequenas desaparecem cedo mesmo quando contrastadas; com dinâmica, elas persistem. Sem atributo, as QFZ puras sofrem o \emph{efeito de encadeamento}, no qual um degradê suave une regiões bem diferentes.
+    \item \textbf{Desempenho:} em uma imagem RGB de $512 \times 512$, o pipeline completo leva cerca de 375~ms, sendo mais da metade gasta na gravação dos arquivos PNG de saída.
+\end{itemize}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\linewidth]{imagem1.jpeg}
+    \caption{Resultados da implementação com extinção por área e vizinhança-4. Linha superior: imagem colorida (grafo em RGB); linha inferior: imagem em tons de cinza. Da esquerda para a direita: imagem de entrada, mapa de saliência $\Phi_G(H)$ (contraste ajustado para impressão; traços mais escuros indicam fronteiras que sobrevivem até níveis mais altos da hierarquia) e cortes da hierarquia com 50 e 10 regiões, cada região pintada com sua cor média. Imagens de teste da biblioteca scikit-image.}
+    \label{fig:resultados}
+\end{figure}
+
+\subsection{Grafos direcionados e MST}
+\label{sec:cousty-dir}
+
+O artigo pressupõe arestas não direcionadas. Em um grafo direcionado, a MST dá lugar à arborescência geradora mínima (algoritmo de Chu--Liu/Edmonds), e o algoritmo de Kruskal com \emph{union-find} deixa de valer, pois a união de conjuntos ignora o sentido dos arcos. Sob conexidade forte, nenhuma árvore preserva as regiões, invalidando o Teorema~4.
+
+
+
+\section{Image Foresting Transform: segmentação de imagens por caminhos mínimos}
+
+\subsection{Método}
+
+Falcão, Stolfi e Lotufo (2004) apresentam o \textit{Image Foresting Transform} (IFT), um método de segmentação baseado em caminhos de custo mínimo em grafos. A imagem é representada por um grafo $G=(V,A)$, no qual cada pixel corresponde a um vértice e as conexões entre pixels vizinhos são representadas por arcos.
+
+Os pesos das conexões representam as diferenças entre os pixels. Para imagens em tons de cinza, utiliza-se a diferença absoluta de intensidade:
+
+\begin{equation*}
+w(s,t)=|I(s)-I(t)|.
+\end{equation*}
+
+Para imagens coloridas, utiliza-se a distância euclidiana no espaço RGB:
+
+\begin{equation*}
+w(s,t)=\sqrt{(R_s-R_t)^2+(G_s-G_t)^2+(B_s-B_t)^2}.
+\end{equation*}
+
+O usuário seleciona sementes (\textit{seeds}) que representam as regiões de interesse, como objeto e fundo. Essas sementes competem pela conquista dos pixels utilizando o critério minimax, que considera o menor valor entre os maiores pesos encontrados nos caminhos:
+
+\begin{equation*}
+C(t)=\min_{s\in N(t)}
+\left\{\max(C(s),w(s,t))\right\}.
+\end{equation*}
+
+Cada pixel é atribuído à semente que consegue alcançá-lo pelo caminho de menor custo, formando uma floresta na qual cada árvore representa uma região segmentada.
+
+\subsection{Implementação}
+
+Inicialmente, a imagem é representada como um grafo, considerando a vizinhança de quatro ou oito posições. Em seguida, são calculados os pesos das conexões com base nas diferenças de intensidade ou cor. Opcionalmente, aplica-se um filtro gaussiano para reduzir ruídos.
+
+Após a seleção das sementes e seus respectivos rótulos, o algoritmo utiliza uma fila de prioridade para expandir simultaneamente as regiões. Os pixels de menor custo são processados primeiro, e seus vizinhos são atualizados conforme o critério minimax.
+
+Ao final, são gerados três mapas: o de rótulos $L$, que identifica as regiões; o de custos $C$, que registra os custos de conquista; e o de predecessores $P$, que permite reconstruir a floresta.
+
+Com uma fila de prioridade, a complexidade computacional é $O((n+m)\log n)$, em que $n$ representa o número de vértices e $m$ o número de conexões.
+
+\subsection{Experimentos e resultados}
+
+O exemplo da árvore demonstra a capacidade da IFT de separar regiões com características de cores distintas. Para isso, são selecionadas sementes na copa, no tronco e no fundo, cada uma com um rótulo específico.
+
+A partir dessas sementes, ocorre a expansão simultânea, atribuindo cada pixel à região que o alcança pelo caminho de menor custo minimax. O resultado depende das características da imagem, dos pesos das conexões e da distribuição das sementes. Assim, a escolha adequada das sementes é fundamental para uma segmentação satisfatória.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{ift_passo_a_passo.png}
+\caption{Etapas da segmentação pela IFT. (a) Imagem original. (b) Sementes selecionadas pelo usuário na copa, no tronco e no fundo. (c) Resultado da segmentação, com cada pixel associado a uma região. (d) Floresta de caminhos ótimos, na qual cada semente representa a raiz de uma árvore.}
+\label{fig:ift-passos}
+\end{figure}
+
+\subsection{Grafos direcionados e árvores geradoras mínimas}
+
+Em grafos direcionados, os custos podem variar conforme o sentido da conexão. Para isso, o artigo apresenta o parâmetro $\beta$, que controla a influência da direção da variação de luminância:
+
+\begin{equation*}
+w_{\text{sobe}}=d(1-\beta),
+\qquad
+w_{\text{desce}}=d(1+\beta).
+\end{equation*}
+
+Quando $\beta=0$, os custos são iguais nos dois sentidos. Valores positivos favorecem objetos escuros, enquanto valores negativos favorecem objetos claros.
+
+A IFT também se relaciona às árvores geradoras mínimas (MSTs). Em grafos não direcionados, o caminho entre dois vértices na MST minimiza o maior peso de aresta percorrido, seguindo o critério minimax. Essa relação pode ser demonstrada por meio da conexão de um vértice auxiliar às sementes com arestas de peso zero e da aplicação do algoritmo de Kruskal.
+
+Em grafos direcionados, entretanto, é necessário considerar estruturas como arborescências geradoras. Diferentemente de métodos automáticos ou hierárquicos, a IFT depende de sementes definidas pelo usuário, que orientam a competição e a construção das regiões segmentadas.
+
+
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+Apesar de terem objetivos diferentes, os três métodos partem da mesma modelagem, em que pixels são vértices e o peso das arestas mede a diferença de intensidade ou de cor entre vizinhos, e compartilham o mesmo critério: um caminho vale tanto quanto a sua aresta mais pesada. Por isso, os três se relacionam com a AGM, dois de forma direta e um de forma indireta. Felzenszwalb e Cousty et al. usam a MST diretamente: no primeiro, as fusões seguem a ordem de Kruskal e formam a MST de cada região; no segundo, a MST é o menor subgrafo que preserva as QFZ. Já a IFT se relaciona com ela apenas indiretamente, pois o algoritmo não constrói uma MST, mas o custo minimax de cada pixel coincide, em grafos não direcionados, com o maior peso do caminho na MST. A diferença está no uso dessa estrutura:
+\begin{itemize}
+\item \textbf{Felzenszwalb e Huttenlocher:} interrompe as fusões com um predicado adaptativo, que depende de $k$, e devolve uma única partição.
+\item \textbf{Cousty et al.:} guarda a hierarquia inteira e deixa a escolha da escala para depois.
+\item \textbf{IFT:} parte de sementes definidas pelo usuário, o que torna a segmentação supervisionada.
+\end{itemize}
+
+Os testes confirmaram isso. Em Felzenszwalb, $k$ controlou a escala, e bordas de alto contraste ficaram separadas em todas as configurações. Em Cousty et al., regiões de baixo contraste se fundiram primeiro, e atributos como área e dinâmica reduziram o efeito de encadeamento. Na IFT, o resultado dependeu principalmente das sementes. Nos três casos, o RGB separou regiões de mesma luminância e cores distintas, e o custo, de $O(m \log m)$ nos dois primeiros e $O((n+m)\log n)$ na IFT, os torna viáveis para imagens de tamanho comum.
+
+Em grafos direcionados, Felzenszwalb e Cousty et al. perdem suas garantias, pois a MST dá lugar à arborescência geradora mínima e o Kruskal com \textit{union-find} deixa de servir. A IFT, por outro lado, aceita esses grafos naturalmente, e o parâmetro $\beta$ permite favorecer objetos claros ou escuros. Quanto a fluxo em rede, o critério minimax corresponde ao problema do caminho de gargalo, e a separação na IFT lembra um corte entre sementes, mas sem minimizar a soma dos pesos cortados.
+
+Assim, conceitos clássicos de teoria dos grafos, como a AGM, os caminhos mínimos e o \textit{union-find}, sustentam métodos com propostas bem diferentes, e a escolha entre eles depende do que se espera: uma partição automática, uma hierarquia de escalas ou o controle do usuário sobre os objetos.
+
+
+\bibliographystyle{apalike-sol}
+\bibliography{refs}
+
+\end{document}
