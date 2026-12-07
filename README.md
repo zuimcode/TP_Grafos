@@ -37,7 +37,7 @@ O "maior degrau" de um caminho na AGM aparece nos três: é a variação interna
 4. **Validação:** cada subgrupo testou o seu método em imagens adicionais escolhidas aleatoriamente.
 5. **Reunião final:** cada subgrupo deu uma aula sobre o seu artigo aos outros dois, respondeu às dúvidas e fez testes ao vivo com imagens de comportamentos diferentes. A análise comparativa e a conclusão do relatório foram escritas em conjunto.
 
-### Grupo 01 — Felzenszwalb e Huttenlocher (`artigo01/`)
+### Grupo 01 — Felzenszwalb e Huttenlocher, *Efficient Graph-Based Image Segmentation* (IJCV, 2004) (`artigo01/`)
 
 | Integrante | O que fez |
 |------------|-----------|
@@ -45,7 +45,7 @@ O "maior degrau" de um caminho na AGM aparece nos três: é a variação interna
 | **João Paulo Saraiva** | Conduziu os experimentos, variando o parâmetro `k`, o tamanho mínimo de região (`min_size`), a vizinhança e a suavização `σ`, em imagens em tons de cinza e coloridas. |
 | **Júlia Carmo** | Analisou os resultados dos experimentos e redigiu a parte do relatório em LaTeX. |
 
-### Grupo 02 — Hierarchical Segmentations with Graphs (`artigo02/`)
+### Grupo 02 — Cousty, Najman, Kenmochi e Guimarães, *Hierarchical Segmentations with Graphs: Quasi-flat Zones, Minimum Spanning Trees, and Saliency Maps* (JMIV, 2018) (`artigo02/`)
 
 | Integrante | O que fez |
 |------------|-----------|
@@ -56,7 +56,7 @@ O "maior degrau" de um caminho na AGM aparece nos três: é a variação interna
 
 O grupo inteiro discutiu o que deveria entrar no trabalho e construiu, com o auxílio de LLMs, ferramentas de visualização interativas para explicar os conceitos do artigo (zonas quase planas, hierarquias e mapas de saliência) aos outros grupos.
 
-### Grupo 03 — Image Foresting Transform (`artigo03/`)
+### Grupo 03 — Falcão, Stolfi e Lotufo, *The Image Foresting Transform: Theory, Algorithms, and Applications* (TPAMI, 2004) (`artigo03/`)
 
 | Integrante | O que fez |
 |------------|-----------|
