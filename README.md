@@ -10,7 +10,7 @@ Este repositório reúne as implementações em **C++** de três métodos de seg
 | [`artigo01/`](artigo01/) | Felzenszwalb e Huttenlocher, *Efficient Graph-Based Image Segmentation* (IJCV, 2004) | Junta regiões vizinhas em ordem crescente de peso, com um critério adaptativo para cada região | Árvore geradora mínima (Kruskal) |
 | [`artigo02/`](artigo02/) | Cousty, Najman, Kenmochi e Guimarães, *Hierarchical Segmentations with Graphs: Quasi-flat Zones, Minimum Spanning Trees, and Saliency Maps* (JMIV, 2018) | Gera uma hierarquia inteira de segmentações e a representa num mapa de saliência | Árvore geradora mínima, componentes conexas |
 | [`artigo03/`](artigo03/) | Falcão, Stolfi e Lotufo, *The Image Foresting Transform: Theory, Algorithms, and Applications* (TPAMI, 2004) | Sementes marcadas pelo usuário disputam os pixels por caminhos de custo mínimo | Caminho mínimo (Dijkstra), relação com AGM e fluxo em rede |
-| [`relatorio/`](Relatorio/) | Relatório final | Documento completo do trabalho (`Relatorio.pdf`) | — |
+| [`relatorio/`](relatorio/) | Relatório final | Documento completo do trabalho (`Relatorio.pdf`) | — |
 
 Cada pasta tem o seu próprio README, com instruções de compilação e execução, opções e resultados.
 
